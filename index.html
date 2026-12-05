@@ -353,7 +353,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .hist .d.up{color:var(--patina)}
 .hist .d.down{color:var(--oxide)}
 .hist .d.flat{color:var(--mute)}
-.note-card{display:block;width:100%;text-align:left;margin-top:26px;padding:16px 2px 0;
+.note-card{display:block;width:100%;text-align:left;margin-top:34px;padding:18px 2px 4px;
   background:none;border:0;border-top:1px solid var(--rule);color:inherit;font:inherit;
   cursor:pointer}
 .note-card q{display:block;font-family:var(--sans);font-size:14px;line-height:1.55;
@@ -427,7 +427,6 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
   <section class="mark hidden" id="markCard"></section>
 
-  <button class="note-card hidden" id="noteCard" type="button"></button>
 
   <div id="ledger"></div>
 
@@ -436,6 +435,8 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <button class="ghost brass hidden" id="installBtn" style="flex:0 0 auto;min-width:0">Install</button>
     <button class="icon-btn" id="installX" aria-label="Dismiss">×</button>
   </section>
+
+  <button class="note-card hidden" id="noteCard" type="button"></button>
 
 </div>
 
@@ -809,7 +810,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v36';
+const SHELL_TAG = 'v37';
 const KEY = 'assay:v1';
 const store = (() => {
   try{
