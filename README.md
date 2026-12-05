@@ -208,6 +208,10 @@ since 5 Dec · worth £5,568.73*. Nothing is hidden, the emphasis is inverted.
 It only engages when there is Bitcoin to count, since a headline of `0 sats`
 helps nobody.
 
+The picker still works while leading with sats: choose GOLD and the aside
+reads *worth £6,883.87 · 73.43 g gold*, SILVER gives *5.879 kg silver*. SATS
+adds nothing there, since the headline already says it.
+
 ### Stacking rate and milestones
 
 Once there is a fortnight of marks, the panel works out a rate — *averaging

@@ -733,7 +733,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v33';
+const SHELL_TAG = 'v34';
 const KEY = 'assay:v1';
 const store = (() => {
   try{
@@ -1388,6 +1388,9 @@ async function refresh(force){
       .then(ok => { offline = !ok; })
       .then(() => {
         const wanted = [changeCur()];
+        /* the base currency as well: a unit's own move is measured against
+           it, and comparing fresh data with stale reads as "gold 0.0%" */
+        if(wanted.indexOf(state.cur) < 0) wanted.push(state.cur);
         state.holdings.forEach(h => {
           if(h.type === 'cash' && wanted.indexOf(h.cur) < 0) wanted.push(h.cur);
         });
@@ -1670,6 +1673,12 @@ function render(){
     state.holdings.filter(h => h.type === 'cash')
       .reduce((sum,h) => sum + (valueOf(h, state.cur) || 0), 0);
   const fiatText = (bPx || xPx) ? fiatFmt(baseTotal, state.cur) : null;
+  /* With sats as the headline the picker had nowhere to show itself. Gold,
+     silver and months go on the aside beside the money; sats does not,
+     since that is what the headline already says. */
+  const unitText = (cur !== state.cur && cur !== 'sats' && (btcPx || xmrPx))
+    ? fiatFmt(btcVal+xmrVal+cashVal, cur) + (METALS[cur] ? ' '+METALS[cur] : '')
+    : null;
 
   if(lead){
     $('#fiat').innerHTML = sats.toLocaleString('en-GB')+'<span class="sym"> sats</span>';
@@ -1680,7 +1689,7 @@ function render(){
     $('#fiat').innerHTML = bigValue(btcVal+xmrVal+cashVal, cur);
     $('#unitHint').textContent = UNIT_NAME[cur] ? 'in '+UNIT_NAME[cur] : 'in '+cur.toUpperCase();
   }
-  renderStackLine(lead, fiatText);
+  renderStackLine(lead, fiatText, unitText);
   renderUnits(cur);
   $('#curSummary').textContent = state.cur.toUpperCase();
   const sd = stackDelta();
@@ -1905,7 +1914,7 @@ function renderUnits(cur){
   sel.value = (state.unit && unitReady(state.unit)) ? state.unit : '';
 }
 
-function renderStackLine(lead, fiatText){
+function renderStackLine(lead, fiatText, unitText){
   const el = $('#stackLine');
   if(!lead){ el.className = 'stackline hidden'; el.innerHTML = ''; return; }
   const d = stackDelta();
@@ -1915,6 +1924,7 @@ function renderStackLine(lead, fiatText){
     bits.push('<b class="'+cls+'">'+satsFmt(d.sats)+'</b> since '+dateText(d.mark.at));
   }
   if(fiatText) bits.push('worth '+fiatText);
+  if(unitText) bits.push(unitText);
   el.className = 'stackline';
   el.innerHTML = bits.join('  \u00b7  ');
   el.onclick = () => goto('stack');
