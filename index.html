@@ -331,20 +331,20 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .goal{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px;
   display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .goal b{color:var(--brass);font-weight:500}
-.mark{margin-top:22px;padding:14px 16px;background:var(--panel);
+.stackcard{margin-top:22px;padding:14px 16px;background:var(--panel);
   border:1px solid var(--rule);border-left:3px solid var(--rule);border-radius:3px;
   cursor:pointer;width:100%;text-align:left;display:block;color:inherit;font:inherit}
-.mark:hover,.mark:focus-visible{border-color:var(--brass-lo)}
-.mark.fresh{border-color:var(--brass);border-left-color:var(--brass);background:var(--accent-bg)}
-.mark .eyebrow{display:block;margin-bottom:7px}
-.mark .big{font-family:var(--mono);font-size:21px;font-weight:500;letter-spacing:-.01em;
+.stackcard:hover,.stackcard:focus-visible{border-color:var(--brass-lo)}
+.stackcard.fresh{border-color:var(--brass);border-left-color:var(--brass);background:var(--accent-bg)}
+.stackcard .eyebrow{display:block;margin-bottom:7px}
+.stackcard .big{font-family:var(--mono);font-size:21px;font-weight:500;letter-spacing:-.01em;
   font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.mark .big .up{color:var(--patina)}
-.mark .big .down{color:var(--oxide)}
-.mark .big .flat{color:var(--mute)}
-.mark .big em{font-style:normal;font-size:12px;color:var(--mute)}
-.mark .note{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px;line-height:1.5}
-.masked .mark .big{filter:blur(9px)}
+.stackcard .big .up{color:var(--patina)}
+.stackcard .big .down{color:var(--oxide)}
+.stackcard .big .flat{color:var(--mute)}
+.stackcard .big em{font-style:normal;font-size:12px;color:var(--mute)}
+.stackcard .note{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px;line-height:1.5}
+.masked .stackcard .big{filter:blur(9px)}
 .hist{display:flex;align-items:baseline;gap:10px;padding:11px 12px;background:var(--panel);
   border:1px solid var(--rule);border-radius:3px;margin-bottom:6px}
 .hist .when{flex:1;min-width:0;font-family:var(--mono);font-size:12px}
@@ -425,7 +425,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <div class="priceline"><span id="prices">Fetching prices…</span><span id="stamp"></span></div>
   </section>
 
-  <section class="mark hidden" id="markCard"></section>
+  <section class="stackcard hidden" id="markCard"></section>
 
 
   <div id="ledger"></div>
@@ -810,7 +810,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v37';
+const SHELL_TAG = 'v38';
 const KEY = 'assay:v1';
 const store = (() => {
   try{
@@ -2016,11 +2016,11 @@ function renderMark(){
   const el = $('#markCard');
   const d = stackDelta();
   const hasBtc = state.holdings.some(h => h.asset === 'BTC' && h.type !== 'cash');
-  if(!d || !hasBtc){ el.className = 'mark hidden'; el.innerHTML = ''; return; }
+  if(!d || !hasBtc){ el.className = 'stackcard hidden'; el.innerHTML = ''; return; }
 
   /* fresh for a few days after a mark lands, so it is noticed and then quiets */
   const age = Math.round((new Date(todayISO()) - new Date(d.mark.at))/86400000);
-  el.className = 'mark' + (!d.only && age <= 3 ? ' fresh' : '');
+  el.className = 'stackcard' + (!d.only && age <= 3 ? ' fresh' : '');
 
   if(d.only){
     el.innerHTML = '<span class="eyebrow">Stacking from ' + dateText(d.mark.due) + '</span>' +
@@ -2050,9 +2050,9 @@ function renderMark(){
       '<div class="goal"><span>'+ms.pct.toFixed(ms.pct < 10 ? 1 : 0)+'% of <b>'+ms.name+'</b></span>'+
       '<span>'+(ms.eta ? 'around '+dateText(ms.eta) : Math.round(ms.left).toLocaleString('en-GB')+' sats to go')+
       '</span></div>';
-    el.className = el.className.replace(' hidden','') || 'mark';
+    el.className = el.className.replace(' hidden','') || 'stackcard';
   }
-  if(!el.innerHTML.trim()){ el.className = 'mark hidden'; }
+  if(!el.innerHTML.trim()){ el.className = 'stackcard hidden'; }
   el.onclick = () => goto('stack');
 }
 
