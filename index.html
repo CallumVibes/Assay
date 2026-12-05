@@ -463,19 +463,19 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <div class="row-main">
           <div class="row-label">Appearance</div>
           <div class="row-sub" id="lookSummary">Dark</div>
-        </div><span class="chev" aria-hidden="true">\u203A</span>
+        </div><span class="chev" aria-hidden="true">›</span>
       </button>
       <button class="row nav" type="button" data-go="cur">
         <div class="row-main">
           <div class="row-label">Currency</div>
           <div class="row-sub" id="curSummary">GBP</div>
-        </div><span class="chev" aria-hidden="true">\u203A</span>
+        </div><span class="chev" aria-hidden="true">›</span>
       </button>
       <button class="row nav" type="button" data-go="stack">
         <div class="row-main">
           <div class="row-label">Your stack</div>
           <div class="row-sub" id="stackSummary">Sats stacked, measured on the 21st</div>
-        </div><span class="chev" aria-hidden="true">\u203A</span>
+        </div><span class="chev" aria-hidden="true">›</span>
       </button>
       <button class="row nav" type="button" data-go="spend">
         <div class="row-main">
@@ -583,7 +583,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
     <div id="panelLook" class="hidden">
       <p class="notes" style="margin-bottom:14px">Dark is brass on ink. Light is burnt orange
-        on warm white \u2014 a deeper orange than Bitcoin’s, because the bright one reads at
+        on warm white — a deeper orange than Bitcoin’s, because the bright one reads at
         2.3:1 on white and fails legibility outright.</p>
       <div class="seg pat" id="themeSeg" style="margin-bottom:16px">
         <button data-theme="dark" aria-pressed="true">Dark</button>
@@ -594,7 +594,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         and switches with it.</p>
 
       <p class="notes" style="margin-bottom:12px"><b>Notes from the record.</b> A line at the foot
-        of the ledger \u2014 a short quotation or a milestone, dated. One a day, the same all day;
+        of the ledger — a short quotation or a milestone, dated. One a day, the same all day;
         tap it for the next.</p>
       <div class="seg pat" id="notesSeg">
         <button data-notes="true" aria-pressed="true">Show them</button>
@@ -611,7 +611,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <div id="panelStack" class="hidden">
       <p class="notes" style="margin-bottom:16px">On the 21st of each month HODL’D writes down how
         many sats you hold, then shows the difference from the month before. It counts
-        <b>sats, not value</b> \u2014 whether you stacked is a separate question from what the
+        <b>sats, not value</b> — whether you stacked is a separate question from what the
         price did, and the top of the ledger already answers the second one.</p>
       <div class="settle" style="margin-bottom:16px">
         <p id="rateLine">Not enough marks yet to work out a rate.</p>
@@ -623,7 +623,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
       <div class="settle" style="margin-bottom:16px">
         <p id="goalLine">No milestone yet.</p>
-        <label class="fld" style="margin-bottom:10px"><span>Aim for <em>\u2014 sats, or blank for the next rung up</em></span>
+        <label class="fld" style="margin-bottom:10px"><span>Aim for <em>— sats, or blank for the next rung up</em></span>
           <input type="text" id="goalAmt" inputmode="numeric" placeholder="10000000">
         </label>
         <div class="ghosts">
@@ -635,8 +635,8 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
       <div id="stackList"></div>
       <div class="settle" style="margin-top:16px">
-        <p>If the figure HODL’D started from is wrong \u2014 it only knows what the ledger said
-          when it first ran \u2014 correct it here.</p>
+        <p>If the figure HODL’D started from is wrong — it only knows what the ledger said
+          when it first ran — correct it here.</p>
         <label class="fld" style="margin-bottom:10px"><span id="baseLabel">Sats held</span>
           <input type="text" id="baseAmt" inputmode="numeric" placeholder="9383697">
         </label>
@@ -809,7 +809,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v35';
+const SHELL_TAG = 'v36';
 const KEY = 'assay:v1';
 const store = (() => {
   try{
