@@ -5,6 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HODL’D — what you hold</title>
 <meta name="description" content="A watch-only tally of the Bitcoin and Monero you hold across every wallet.">
+<meta name="referrer" content="no-referrer">
+<script>
+/* The policy is written here rather than sitting static, so that a node
+   of your own can be allowed without opening connect-src to the web.
+   Everything else stays shut: an injected script has nowhere to send
+   anything, because no other host is reachable at all. */
+(function(){
+  var saved = {};
+  try{ saved = JSON.parse(localStorage.getItem('assay:v1') || '{}'); }catch(e){}
+  var node = '';
+  if(typeof saved.node === 'string'){
+    var v = saved.node.trim().replace(/\/+$/, '');
+    if(/^https:\/\/[A-Za-z0-9._~-]+(:\d{1,5})?(\/[A-Za-z0-9._~\/-]*)?$/.test(v) && v.length <= 200){
+      node = ' ' + v.split('/').slice(0,3).join('/');
+    }
+  }
+  var fonts = saved.webfonts === true;
+  document.write('<meta http-equiv="Content-Security-Policy" content="' +
+    "default-src 'none';" +
+    "script-src 'self' 'unsafe-inline';" +
+    "style-src 'self' 'unsafe-inline'" + (fonts ? ' https://fonts.googleapis.com' : '') + ';' +
+    "font-src 'self'" + (fonts ? ' https://fonts.gstatic.com' : '') + ';' +
+    "img-src 'self' data:;" +
+    "connect-src 'self' https://api.coingecko.com https://mempool.space" + node + ';' +
+    "manifest-src 'self';base-uri 'none';form-action 'none';object-src 'none'" + '">');
+})();
+</script>
 
 <script>
 /* Set the theme before anything paints: reading it after the first render
@@ -25,9 +52,21 @@ try{
 <meta name="apple-mobile-web-app-title" content="HODL’D">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+/* Web fonts are the only request this app makes that is not about your
+   money, and it tells Google your address every cold load. Off is a
+   setting, so it can be stopped for good; the CSS falls back to the
+   system stack. */
+try{
+  var _f = JSON.parse(localStorage.getItem('assay:v1') || '{}');
+  if(_f.webfonts === true){
+    document.write('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'+
+      '<link rel="stylesheet" referrerpolicy="no-referrer" '+
+      'href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700'+
+      '&family=IBM+Plex+Mono:wght@400;500;600&display=swap">');
+  }
+}catch(e){}
+</script>
 <style>
 :root{
   --ink:#131519; --panel:#191D23; --plate:#20252C; --rule:#2E353D;
@@ -466,6 +505,12 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
           <div class="row-sub">An amount, watched addresses, or a repeat buy</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
+      <button class="row nav" type="button" data-go="priv">
+        <div class="row-main">
+          <div class="row-label">Privacy</div>
+          <div class="row-sub" id="privSummary">What leaves this device</div>
+        </div><span class="chev" aria-hidden="true">›</span>
+      </button>
       <button class="row nav" type="button" data-go="look">
         <div class="row-main">
           <div class="row-label">Appearance</div>
@@ -588,6 +633,46 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <p class="msg" id="msg"></p>
     </div>
 
+    <div id="panelPriv" class="hidden">
+      <p class="notes" style="margin-bottom:16px">Typed amounts, cash balances, labels, your
+        living costs and every total <b>never leave this device</b>. Nothing is uploaded,
+        there is no account, and the app makes no request that carries any of it. That is
+        checked by a test that reads every outbound byte and fails if one of them appears.</p>
+
+      <div class="settle" style="margin-bottom:16px">
+        <p><b>Watched addresses are the exception.</b> To read a balance off the chain,
+          the address has to be sent to whoever is reading the chain. By default that is
+          mempool.space, who then know your address, which addresses you asked about,
+          and that they belong to one person.</p>
+        <p style="margin-top:10px">Point this at a node of your own and nobody else sees
+          them. Umbrel, Start9 and a bare mempool install all serve the same API.</p>
+        <label class="fld" style="margin-bottom:10px"><span>Your own mempool or esplora API</span>
+          <input type="text" id="nodeUrl" inputmode="url" autocomplete="off"
+            spellcheck="false" placeholder="https://umbrel.local/api">
+        </label>
+        <div class="ghosts">
+          <button class="ghost brass" id="nodeSave">Use it</button>
+          <button class="ghost" id="nodeClear">Back to mempool.space</button>
+        </div>
+        <p class="msg" id="nodeMsg"></p>
+      </div>
+
+      <p class="notes"><b>Prices</b> come from CoinGecko. That request is the same for every
+        user of this app and carries nothing of yours — no amounts, no addresses. The one
+        thing it used to give away was how far back to fetch price history, which pinpointed
+        the day you started a repeat buy; that is now rounded to a coarse step.</p>
+      <p class="notes" style="margin-top:12px"><b>Both services still see your IP address.</b>
+        No app running on your phone can hide that. A VPN or Tor is the answer, and running
+        your own node removes the address lookups entirely.</p>
+      <p class="notes" style="margin-top:12px"><b>Backups are encrypted</b> with a passphrase
+        you choose. The live ledger in storage is not: a passphrase to glance at a balance
+        would defeat the app, so the file — the thing that leaves the device — is what is
+        locked.</p>
+      <p class="notes" style="margin-top:12px">The page can only reach CoinGecko, mempool.space
+        and a node you name. That is enforced by the page's own content policy, so even a flaw
+        in this app has nowhere to send anything.</p>
+    </div>
+
     <div id="panelLook" class="hidden">
       <p class="notes" style="margin-bottom:14px">Dark is brass on ink. Light is burnt orange
         on warm white — a deeper orange than Bitcoin’s, because the bright one reads at
@@ -603,9 +688,19 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       <p class="notes" style="margin-bottom:12px"><b>Notes from the record.</b> A line at the foot
         of the ledger — a short quotation or a milestone, dated. One a day, the same all day;
         tap it for the next.</p>
-      <div class="seg pat" id="notesSeg">
+      <div class="seg pat" id="notesSeg" style="margin-bottom:18px">
         <button data-notes="true" aria-pressed="true">Show them</button>
         <button data-notes="false" aria-pressed="false">Hide them</button>
+      </div>
+
+      <p class="notes" style="margin-bottom:12px"><b>Web fonts.</b> The typefaces come from
+        Google, which is the only request this app makes that is not about your money: it
+        tells them your address every time the app loads cold. Turning them off uses the
+        fonts already on your phone and stops the request for good. Takes effect on the next
+        load.</p>
+      <div class="seg pat" id="fontSeg">
+        <button data-fonts="true" aria-pressed="true">Google fonts</button>
+        <button data-fonts="false" aria-pressed="false">System fonts</button>
       </div>
     </div>
 
@@ -850,15 +945,29 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v39';
+const SHELL_TAG = 'v40';
 const KEY = 'assay:v1';
+let brokenStore = false;
 const store = (() => {
   try{
     const probe = '__assay_probe__';
     localStorage.setItem(probe,'1'); localStorage.removeItem(probe);
     return {
       kind:'local',
-      async get(){ const v = localStorage.getItem(KEY); return v ? JSON.parse(v) : null; },
+      async get(){
+        const v = localStorage.getItem(KEY);
+        if(!v) return null;
+        try{ return JSON.parse(v); }
+        catch(e){
+          /* Unreadable. Start clean rather than showing a blank screen, but
+             keep the bytes: a half-written ledger may still be recoverable
+             by hand, and silently deleting someone's holdings is worse than
+             any crash. */
+          try{ localStorage.setItem(KEY+':broken:'+Date.now(), v); }catch(x){}
+          brokenStore = true;
+          return null;
+        }
+      },
       async set(v){ localStorage.setItem(KEY, JSON.stringify(v)); }
     };
   }catch(e){}
@@ -892,7 +1001,8 @@ async function askPersist(){
    STATE
    ===================================================================== */
 let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null,
-  satsLead:false, target:null, theme:'dark', notes:true, backup:null,
+  satsLead:false, target:null, theme:'dark', notes:false, webfonts:false, node:'',
+  backup:null, addrWarned:false,
   holdings:[], masked:false,
   prices:null, changes:{}, history:{}, installDismissed:false };
 const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', months:'' };
@@ -928,6 +1038,11 @@ function migrate(s){
     if(h.type === 'watch' && !Array.isArray(h.addresses)) h.addresses = [];
     if(h.type === 'dca'){
       if(h.settledCoins == null) h.settledCoins = 0;
+      if(!Array.isArray(h.schedules) && h.buy == null && h.freq == null){
+        /* Nothing to carry forward and nothing to run: an empty list renders
+           honestly, where a fabricated one renders "0 undefined since". */
+        h.schedules = [];
+      }
       if(!Array.isArray(h.schedules)){
         /* v3 held one schedule inline; v4 holds a list of them. */
         h.schedules = [{
@@ -938,6 +1053,7 @@ function migrate(s){
         delete h.buy; delete h.cur; delete h.freq; delete h.start;
         delete h.feePct; delete h.paused; delete h.pausedAt;
       }
+      h.schedules = h.schedules.filter(sc => sc && sc.buy > 0 && sc.freq && sc.start);
       h.schedules.forEach(sc => { if(sc.feePct == null) sc.feePct = 0; });
     }
   });
@@ -946,6 +1062,10 @@ function migrate(s){
   if(!s.stack || !Array.isArray(s.stack.marks)) s.stack = { marks:[] };
   if(['dark','light','auto'].indexOf(s.theme) < 0) s.theme = 'dark';
   if(typeof s.notes !== 'boolean') s.notes = true;
+  /* Default off: it is the only request this app makes that has nothing
+     to do with your money. */
+  if(typeof s.webfonts !== 'boolean') s.webfonts = false;
+  if(typeof s.node !== 'string') s.node = '';
   if(s.restored && !s.restored.from) s.restored = null;
   if(!s.period) s.period = '24h';
   if(s.gold && !s.unit) s.unit = 'xau';   /* v4 had a gold on/off flag */
@@ -1345,7 +1465,20 @@ const allAddresses = () => new Set(
 /* =====================================================================
    NETWORK
    ===================================================================== */
-const MEMPOOL = 'https://mempool.space/api';
+const PUBLIC_MEMPOOL = 'https://mempool.space/api';
+
+/* Point this at your own node and no third party ever sees an address.
+   Strictly shaped: it is written into the page's own CSP at boot, so
+   anything that is not a plain https host and path is refused. */
+function cleanNode(u){
+  if(typeof u !== 'string') return '';
+  const v = u.trim().replace(/\/+$/, '');
+  if(!/^https:\/\/[A-Za-z0-9._~-]+(:\d{1,5})?(\/[A-Za-z0-9._~\/-]*)?$/.test(v)) return '';
+  if(v.length > 200) return '';
+  return v;
+}
+const nodeBase = () => cleanNode(state.node) || PUBLIC_MEMPOOL;
+const usingOwnNode = () => !!cleanNode(state.node);
 
 /* Fold new figures over the old rather than replacing the table. The
    mempool fallback only knows GBP/USD/EUR, and replacing wholesale wiped
@@ -1379,7 +1512,7 @@ async function fetchPrices(force){
     return true;
   }catch(e){}
   try{
-    const r = await fetch(MEMPOOL+'/v1/prices',{cache:'no-store'});
+    const r = await fetch(nodeBase()+'/v1/prices',{cache:'no-store'});
     if(!r.ok) throw new Error(r.status);
     const d = await r.json();
     mergePrices({ btc:{gbp:d.GBP,usd:d.USD,eur:d.EUR} }, true);
@@ -1408,10 +1541,14 @@ async function fetchHistory(asset, cur){
   /* every schedule still in the future: nothing to price yet */
   if(!earliest || earliest > todayISO()) return;
 
-  const span = Math.max(2,
-    Math.ceil((Date.now() - new Date(earliest+'T00:00:00Z').getTime())/86400000) + 2);
+  /* days= was the exact distance back to your first buy, which told the
+     price server the day you started stacking. Rounded up to a coarse
+     step: the same request now covers thousands of people. */
+  const raw = Math.ceil((Date.now() - new Date(earliest+'T00:00:00Z').getTime())/86400000) + 2;
+  const STEPS = [30, 90, 180, 365, 730, 1095, 1825, 3650];
+  const span = STEPS.find(x => x >= raw) || 3650;
   const covered = keys.length && keys.sort()[0] <= earliest;
-  const days = Math.min(covered ? 4 : span, 3650);
+  const days = covered ? 7 : span;
 
   try{
     const r = await fetch('https://api.coingecko.com/api/v3/coins/'+id+
@@ -1462,7 +1599,7 @@ async function fetchChanges(cur){
 }
 
 async function fetchAddress(addr){
-  const r = await fetch(MEMPOOL+'/address/'+encodeURIComponent(addr), {cache:'no-store'});
+  const r = await fetch(nodeBase()+'/address/'+encodeURIComponent(addr), {cache:'no-store'});
   if(r.status === 400) throw new Error('rejected as invalid');
   if(r.status === 429) throw new Error('rate limited, try again shortly');
   if(!r.ok) throw new Error('lookup failed ('+r.status+')');
@@ -1663,6 +1800,17 @@ const satsFmt = n => (n < 0 ? '\u2212' : '+') +
   Math.abs(Math.round(n)).toLocaleString('en-GB') + ' sats';
 const hasMoved = h => h.type === 'watch' && h.addresses.some(a => a.moved);
 
+/* Never render a missing label as "undefined". */
+function labelOf(h){
+  if(h && typeof h.label === 'string' && h.label.trim()) return h.label;
+  if(!h) return 'Holding';
+  if(h.type === 'cash') return 'Cash';
+  if(h.type === 'watch') return (h.addresses && h.addresses[0])
+    ? shortAddr(h.addresses[0].a) : 'Watched wallet';
+  if(h.type === 'dca') return 'Repeat buy';
+  return (h.asset || 'BTC')+' balance';
+}
+
 /* Value what you hold now at today's price and at the price 24h ago.
    The coin amounts are identical in both, so buying more cannot move this
    figure — only the market can. */
@@ -1813,6 +1961,11 @@ function render(){
   renderStackLine(lead, fiatText, unitText);
   renderUnits(cur);
   $('#curSummary').textContent = state.cur.toUpperCase();
+  $('#privSummary').textContent = usingOwnNode()
+    ? 'Your own node \u00b7 nothing leaves but prices'
+    : (state.holdings.some(h => h.type === 'watch')
+        ? 'Addresses go to mempool.space'
+        : 'What leaves this device');
   $('#lookSummary').textContent = (state.notes ? '' : 'Notes off \u00b7 ') + (state.theme === 'auto'
     ? 'Auto \u00b7 currently '+resolvedTheme() : state.theme === 'light' ? 'Light' : 'Dark');
   const sd = stackDelta();
@@ -1955,7 +2108,7 @@ function render(){
         const btn = document.createElement('button');
         btn.className = 'row'+(moved?' moved':'');
         btn.type = 'button';
-        btn.setAttribute('aria-label','Edit '+h.label);
+        btn.setAttribute('aria-label','Edit '+labelOf(h));
 
         let sub = '', behind = false;
         if(h.type === 'cash'){
@@ -1976,7 +2129,8 @@ function render(){
           const scheds = h.schedules || [];
           const live = scheds.filter(sc => !sc.paused).length;
           const bits = [];
-          if(scheds.length === 1) bits.push(schedText(scheds[0]));
+          if(!scheds.length) bits.push('no schedule set');
+          else if(scheds.length === 1) bits.push(schedText(scheds[0]));
           else bits.push(scheds.length+' schedules'+(live < scheds.length ? ', '+live+' running' : ''));
           if(!acc.buys && notStarted(h)) bits.push('nothing counted yet');
           else bits.push(acc.buys+' buy'+(acc.buys===1?'':'s'));
@@ -1996,7 +2150,7 @@ function render(){
         }
 
         btn.innerHTML =
-          '<div class="row-main"><div class="row-label">'+escapeHtml(h.label)+
+          '<div class="row-main"><div class="row-label">'+escapeHtml(labelOf(h))+
             (h.type==='watch' ? '<span class="tag">watched</span>' : '')+
             (h.type==='dca' ? '<span class="tag est">est.</span>' : '')+'</div>'+
             (sub ? '<div class="row-sub'+((moved || behind)?' alert':'')+'">'+sub+'</div>' : '')+'</div>'+
@@ -2198,7 +2352,7 @@ function openEdit(id){
   $('#sheetTitle').textContent = draft.type === 'watch' ? 'Edit watched wallet'
     : draft.type === 'dca' ? 'Edit repeat buy'
     : draft.type === 'cash' ? 'Edit cash' : 'Edit balance';
-  $('#eLabel').value = draft.label;
+  $('#eLabel').value = labelOf(draft);
   eMsg('');
   $('#eAddrNew').value = '';
   const watching = draft.type === 'watch', dca = draft.type === 'dca',
@@ -2463,7 +2617,7 @@ $('#eSave').onclick = async () => {
 
 $('#eDelete').onclick = async () => {
   if(!draft) return;
-  if(!confirm('Remove "'+draft.label+'" from the ledger?')) return;
+  if(!confirm('Remove "'+labelOf(draft)+'" from the ledger?')) return;
   state.holdings = state.holdings.filter(h => h.id !== editId);
   await save();
   closeEdit();
@@ -2596,6 +2750,14 @@ $('#addBtn').onclick = async () => {
     const existing = allAddresses();
     const dupe = parsed.ok.find(a => existing.has(a));
     if(dupe) return msg(shortAddr(dupe)+' is already on the ledger.');
+
+    if(!usingOwnNode() && !state.addrWarned){
+      if(!confirm('Reading a balance off the chain means sending the address to '+
+        'whoever reads the chain \u2014 here, mempool.space.\n\nThey will know the address, '+
+        'that you asked about it, and your IP.\n\nSettings \u2192 Privacy lets you point at '+
+        'your own node instead, and nobody else sees them.\n\nAdd it anyway?')) return;
+      state.addrWarned = true;
+    }
 
     state.holdings.push({
       id:uid(), asset:'BTC', type:'watch',
@@ -3072,6 +3234,14 @@ function noteOfDay(){
 
 function renderFlag(){
   const el = $('#restoredFlag'), r = state.restored;
+  if(brokenStore){
+    el.className = 'flag';
+    el.innerHTML = 'Saved data on this device could not be read, so HODL\u2019D started '+
+      'fresh. The old bytes are kept under a dated key in storage rather than deleted. '+
+      'Restore a backup if you have one.';
+    el.onclick = () => goto('data');
+    return;
+  }
   if(!r){ el.className = 'flag hidden'; el.innerHTML = ''; return; }
   el.className = 'flag';
   el.innerHTML = 'Restored from a backup of '+dateText(r.from)+', '+r.days+
@@ -3110,6 +3280,8 @@ function applyTheme(){
     b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme)));
   document.querySelectorAll('#notesSeg button').forEach(b =>
     b.setAttribute('aria-pressed', String((b.dataset.notes === 'true') === !!state.notes)));
+  document.querySelectorAll('#fontSeg button').forEach(b =>
+    b.setAttribute('aria-pressed', String((b.dataset.fonts === 'true') === !!state.webfonts)));
 }
 try{
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
@@ -3122,7 +3294,8 @@ try{
    A simple stack. Every level also pushes a history entry, so Android's
    back gesture steps back through screens instead of leaving the app.
    ===================================================================== */
-const TITLES = { settings:'Settings', add:'Add a holding', look:'Appearance', cur:'Currency',
+const TITLES = { settings:'Settings', add:'Add a holding', priv:'Privacy',
+  look:'Appearance', cur:'Currency',
   stack:'Your stack', spend:'Living costs',
   data:'Your data', diag:'Diagnostics', about:'How this works' };
 const stack = [];
@@ -3137,12 +3310,13 @@ function paintScreen(){
   document.body.classList.toggle('locked', !!top);
 
   if(onScreen){
-    ['settings','add','look','cur','stack','spend','data','diag','about'].forEach(name =>
+    ['settings','add','priv','look','cur','stack','spend','data','diag','about'].forEach(name =>
       $('#panel'+name.charAt(0).toUpperCase()+name.slice(1)).classList.toggle('hidden', name !== top));
     $('#screenTitle').textContent = TITLES[top] || '';
     $('#screen').scrollTop = 0;
     if(top === 'diag') runDiagnostics();
     if(top === 'stack'){ renderStackPanel(); $('#baseMsg').textContent = ''; }
+    if(top === 'priv'){ $('#nodeUrl').value = state.node || ''; $('#nodeMsg').textContent = ''; }
     if(top === 'spend'){
       $('#spendCur').value = state.spend ? state.spend.cur : state.cur;
       $('#spendAmt').value = state.spend ? state.spend.amount : '';
@@ -3389,6 +3563,38 @@ async function cyclePeriod(){
     if(await fetchChanges(cur)){ await save(); render(); }
   }
 }
+
+$('#nodeSave').onclick = async () => {
+  const el = $('#nodeMsg');
+  const v = cleanNode($('#nodeUrl').value);
+  if(!v){
+    el.className = 'msg';
+    el.textContent = 'Needs to be a plain https address, like https://umbrel.local/api.';
+    return;
+  }
+  state.node = v;
+  await save();
+  el.className = 'msg ok';
+  el.textContent = 'Saved. Reload for it to take effect \u2014 the page has to rewrite its '+
+    'own policy before it is allowed to reach a new host.';
+  render();
+};
+$('#nodeClear').onclick = async () => {
+  state.node = '';
+  $('#nodeUrl').value = '';
+  await save();
+  $('#nodeMsg').className = 'msg ok';
+  $('#nodeMsg').textContent = 'Back to mempool.space on the next load.';
+  render();
+};
+
+document.querySelectorAll('#fontSeg button').forEach(b => b.onclick = async () => {
+  state.webfonts = b.dataset.fonts === 'true';
+  document.querySelectorAll('#fontSeg button').forEach(x =>
+    x.setAttribute('aria-pressed', String((x.dataset.fonts === 'true') === state.webfonts)));
+  await save();
+  render();
+});
 
 document.querySelectorAll('#notesSeg button').forEach(b => b.onclick = async () => {
   state.notes = b.dataset.notes === 'true';

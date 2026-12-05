@@ -5,7 +5,7 @@
      When they fail, the app falls back to the figures it saved on device.
    Bump SHELL_VERSION whenever index.html changes to push the update out. */
 
-const SHELL_VERSION = 'hodld-shell-v39';
+const SHELL_VERSION = 'hodld-shell-v40';
 const FONT_CACHE    = 'hodld-fonts-v1';
 
 /* CORE must cache for offline to work at all. EXTRA is best-effort:

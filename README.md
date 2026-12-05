@@ -277,6 +277,50 @@ for a coin you actually hold. The percentage stays visible when figures are
 masked, since it reveals nothing about how much you have; the cash amount
 beside it is blurred with everything else.
 
+## Privacy is the point
+
+Typed amounts, cash balances, labels, living costs and every total **never
+leave the device**. There is no account, no upload, no analytics, and no
+request that carries any of it. A test reads every outbound byte and fails if
+a known amount, label, sat count or balance appears in one.
+
+What does leave, and why:
+
+| What | Where | Why it is unavoidable |
+|---|---|---|
+| Watched addresses | mempool.space, or your own node | Reading a balance off the chain means telling someone which address to read |
+| Prices | CoinGecko | The request is identical for every user and carries nothing of yours |
+
+**Point it at your own node** under Settings → Privacy — Umbrel, Start9 or a
+bare mempool install all serve the same API — and no third party sees an
+address at all. The first time an address is added without one, the app says
+plainly what is about to be sent and to whom.
+
+Both services still see your IP. No app on a phone can hide that; a VPN or Tor
+is the answer, and your own node removes the address lookups entirely.
+
+Two leaks found by testing and closed:
+
+- **Web fonts** were fetched from Google on every cold load, telling them your
+  address. They are now **off by default**, with the system stack as the
+  fallback; switch them back on in Appearance if you prefer the typefaces.
+- **The price-history request** carried `days=` computed from your exact first
+  purchase date, pinpointing the day you started stacking. It is now rounded
+  to a coarse step, so the same request covers thousands of people.
+
+### The page can only reach three hosts
+
+A content policy is written at boot — not static, so a node of your own can be
+admitted without opening the door generally. `default-src 'none'`,
+`connect-src` limited to CoinGecko, mempool.space and the node you name.
+Tested: a `fetch` to any other host is blocked, and so is an image beacon. Even
+a flaw in this app has nowhere to send anything.
+
+The node URL is matched against a strict pattern before it reaches the policy.
+Seven attempts to break out of it through that field — quote escapes, a second
+`connect-src`, `javascript:`, `data:`, plain http, an overlong host — are in
+the test suite.
+
 ## Backups are encrypted
 
 The backup file is the most revealing thing this app produces: every amount,

@@ -1,0 +1,7 @@
+{"v":4,"cur":"gbp","theme":"dark","holdings":[
+{"id":"m1","asset":"BTC","type":"manual","label":"NonKycColdStorage","amount":0.08520824},
+{"id":"w1","asset":"BTC","type":"watch","label":"Watched","addresses":[{"a":"bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq","sats":null,"txs":null,"baseSats":null,"baseTxs":null,"pending":false,"moved":false,"err":null}],"checkedAt":null},
+{"id":"d1","asset":"BTC","type":"dca","label":"Strike","settledCoins":0,"settledTo":null,"schedules":[{"id":"s1","buy":10,"cur":"gbp","freq":"daily","start":"2026-11-01","feePct":0,"paused":false,"pausedAt":null}]},
+{"id":"x1","asset":"XMR","type":"manual","label":"Cake","amount":1.168764},
+{"id":"c1","asset":"CASH","type":"cash","cur":"gbp","label":"Savings","amount":47250,"since":"2026-01-01","rate":4.5}],
+"spend":{"amount":1800,"cur":"gbp"},"stack":{"marks":[]}}
