@@ -282,6 +282,28 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .sheet-actions .submit{margin-top:0;flex:2}
 .sheet-actions .ghost{flex:1}
 
+.mark{margin-top:22px;padding:14px 16px;background:var(--panel);
+  border:1px solid var(--rule);border-left:3px solid var(--rule);border-radius:3px;
+  cursor:pointer;width:100%;text-align:left;display:block;color:inherit;font:inherit}
+.mark:hover,.mark:focus-visible{border-color:var(--brass-lo)}
+.mark.fresh{border-color:var(--brass);border-left-color:var(--brass);background:#1D1B15}
+.mark .eyebrow{display:block;margin-bottom:7px}
+.mark .big{font-family:var(--mono);font-size:21px;font-weight:500;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mark .big .up{color:var(--patina)}
+.mark .big .down{color:var(--oxide)}
+.mark .big .flat{color:var(--mute)}
+.mark .big em{font-style:normal;font-size:12px;color:var(--mute)}
+.mark .note{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px;line-height:1.5}
+.masked .mark .big{filter:blur(9px)}
+.hist{display:flex;align-items:baseline;gap:10px;padding:11px 12px;background:var(--panel);
+  border:1px solid var(--rule);border-radius:3px;margin-bottom:6px}
+.hist .when{flex:1;min-width:0;font-family:var(--mono);font-size:12px}
+.hist .when small{display:block;color:var(--mute);font-size:10.5px;margin-top:2px}
+.hist .d{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.hist .d.up{color:var(--patina)}
+.hist .d.down{color:var(--oxide)}
+.hist .d.flat{color:var(--mute)}
 .empty{padding:26px 18px;text-align:center;color:var(--mute);font-size:13.5px;line-height:1.55}
 .empty button{margin-top:14px;padding:10px 18px;background:var(--brass);border:0;border-radius:3px;
   color:#15181C;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.1em;
@@ -342,6 +364,8 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <div class="priceline"><span id="prices">Fetching prices…</span><span id="stamp"></span></div>
   </section>
 
+  <section class="mark hidden" id="markCard"></section>
+
   <div id="ledger"></div>
 
 <section class="install hidden" id="installBar">
@@ -376,6 +400,12 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <div class="row-main">
           <div class="row-label">Currency</div>
           <div class="row-sub" id="curSummary">GBP</div>
+        </div><span class="chev" aria-hidden="true">\u203A</span>
+      </button>
+      <button class="row nav" type="button" data-go="stack">
+        <div class="row-main">
+          <div class="row-label">Monthly mark</div>
+          <div class="row-sub" id="stackSummary">Sats stacked, measured on the 21st</div>
         </div><span class="chev" aria-hidden="true">\u203A</span>
       </button>
       <button class="row nav" type="button" data-go="spend">
@@ -486,6 +516,28 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       <p class="notes" style="margin-bottom:14px">What Assay counts in. Gold, silver, sats and
         months are all worked out from this, and it is the default for new holdings.</p>
       <div id="curList"></div>
+    </div>
+
+    <div id="panelStack" class="hidden">
+      <p class="notes" style="margin-bottom:16px">On the 21st of each month Assay writes down how
+        many sats you hold, then shows the difference from the month before. It counts
+        <b>sats, not value</b> \u2014 whether you stacked is a separate question from what the
+        price did, and the top of the ledger already answers the second one.</p>
+      <div id="stackList"></div>
+      <div class="settle" style="margin-top:16px">
+        <p>If the figure Assay started from is wrong \u2014 it only knows what the ledger said
+          when it first ran \u2014 correct it here.</p>
+        <label class="fld" style="margin-bottom:10px"><span id="baseLabel">Sats held</span>
+          <input type="text" id="baseAmt" inputmode="numeric" placeholder="9383697">
+        </label>
+        <div class="ghosts">
+          <button class="ghost" id="baseSave">Correct the mark</button>
+        </div>
+        <p class="msg" id="baseMsg"></p>
+      </div>
+      <p class="notes" style="margin-top:16px">It measures what the ledger says, so adding a
+        wallet you already owned counts as a gain, and a watched address you spend from counts
+        as a loss. Repeat buys are included at their estimate.</p>
     </div>
 
     <div id="panelSpend" class="hidden">
@@ -647,7 +699,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v30';
+const SHELL_TAG = 'v31';
 const KEY = 'assay:v1';
 const store = (() => {
   try{
@@ -688,7 +740,7 @@ async function askPersist(){
 /* =====================================================================
    STATE
    ===================================================================== */
-let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', holdings:[], masked:false,
+let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null, holdings:[], masked:false,
   prices:null, changes:{}, history:{}, installDismissed:false };
 const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', months:'' };
 const CUR_NAME = { gbp:'Pound sterling', usd:'US dollar', eur:'Euro', aud:'Australian dollar' };
@@ -738,6 +790,7 @@ function migrate(s){
   });
   if(!s.history) s.history = {};
   if(!s.changes) s.changes = {};
+  if(!s.stack || !Array.isArray(s.stack.marks)) s.stack = { marks:[] };
   if(!s.period) s.period = '24h';
   if(s.gold && !s.unit) s.unit = 'xau';   /* v4 had a gold on/off flag */
   /* A unit could once leak into the currency slot; put it back where it goes. */
@@ -1307,6 +1360,9 @@ async function refresh(force){
 
   busy = false;
   $('#refreshBtn').removeAttribute('aria-busy');
+  /* after the figures are in, so the mark records a settled number */
+  if(checkMark()) flash('Marked for ' + dateText(cycleStart(todayISO())) +
+    ' \u2014 ' + Math.round(totalSats()).toLocaleString('en-GB') + ' sats on the ledger.');
   await save();
   render();
 }
@@ -1322,6 +1378,71 @@ function amountOf(h){
 const estimatedIn = asset => state.holdings
   .filter(h => h.type === 'dca' && h.asset === asset)
   .reduce((s,h) => s + accrue(h).coins, 0);
+
+/* =====================================================================
+   THE MONTHLY MARK
+   On the 21st, how many more sats than last month. Deliberately a count
+   of sats, not a value \u2014 price is the other number on this screen,
+   and mixing the two would hide whether you actually stacked.
+   ===================================================================== */
+const MARK_DAY = 21;
+
+/* The most recent 21st on or before a date. */
+function cycleStart(iso){
+  const t = new Date(iso+'T00:00:00Z');
+  if(isNaN(t)) return null;
+  const y = t.getUTCFullYear(), m = t.getUTCMonth();
+  const back = t.getUTCDate() >= MARK_DAY ? 0 : 1;
+  return isoOf(new Date(Date.UTC(y, m - back, MARK_DAY)));
+}
+
+const totalSats = () => Math.round(state.holdings
+  .filter(h => h.asset === 'BTC' && h.type !== 'cash')
+  .reduce((sum,h) => sum + amountOf(h), 0) * 1e8);
+
+const estSats = () => Math.round(estimatedIn('BTC') * 1e8);
+
+/* Record a mark if this cycle has none. Returns the mark if it made one. */
+function checkMark(){
+  if(!state.stack) state.stack = { marks:[] };
+  const marks = state.stack.marks;
+  const due = cycleStart(todayISO());
+  if(!due) return null;
+  /* An empty ledger marks nothing. Otherwise the first holding you record
+     would later read as a month's stacking, which you did not do. */
+  if(!state.holdings.some(h => h.asset === 'BTC' && h.type !== 'cash')) return null;
+  const last = marks[marks.length-1];
+  if(last && last.due >= due) return null;
+  const mark = { due:due, at:todayISO(), sats:totalSats(), est:estSats() };
+  marks.push(mark);
+  if(marks.length > 48) marks.splice(0, marks.length - 48);
+  return mark;
+}
+
+/* The latest mark and the one before it, with the gap worked out. */
+function stackDelta(){
+  const marks = (state.stack && state.stack.marks) || [];
+  if(!marks.length) return null;
+  const now = totalSats();
+  const last = marks[marks.length-1];
+  return {
+    mark:last,
+    only:marks.length === 1,
+    sats:now - last.sats,
+    pct:last.sats > 0 ? (now - last.sats)/last.sats*100 : null,
+    est:estSats() - (last.est || 0),
+    now:now
+  };
+}
+
+function nextMark(iso){
+  const t = new Date(iso+'T00:00:00Z');
+  if(isNaN(t)) return null;
+  return isoOf(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth()+1, MARK_DAY)));
+}
+
+const satsFmt = n => (n < 0 ? '\u2212' : '+') +
+  Math.abs(Math.round(n)).toLocaleString('en-GB') + ' sats';
 const hasMoved = h => h.type === 'watch' && h.addresses.some(a => a.moved);
 
 /* Value what you hold now at today's price and at the price 24h ago.
@@ -1434,6 +1555,10 @@ function render(){
   $('#unitHint').textContent = UNIT_NAME[cur] ? 'in '+UNIT_NAME[cur] : 'in '+cur.toUpperCase();
   renderUnits(cur);
   $('#curSummary').textContent = state.cur.toUpperCase();
+  const sd = stackDelta();
+  $('#stackSummary').textContent = !sd ? 'Sats stacked, measured on the 21st'
+    : sd.only ? 'Baseline set ' + dateText(sd.mark.due)
+    : satsFmt(sd.sats) + ' since ' + dateText(sd.mark.at);
   document.querySelectorAll('#curList button').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.cur === state.cur)));
   $('#spendSummary').textContent = state.spend
@@ -1501,6 +1626,8 @@ function render(){
       '<span class="abs">no '+state.period+' figure yet</span>'+periodBtn;
   }
   if($('#periodBtn')) $('#periodBtn').onclick = cyclePeriod;
+
+  renderMark();
 
   const estB = estimatedIn('BTC'), estM = estimatedIn('XMR');
   const note = $('#estNote');
@@ -1643,6 +1770,81 @@ function renderUnits(cur){
   if(opts.length === 1) opts.push('<option value="" disabled>no other prices yet</option>');
   sel.innerHTML = opts.join('');
   sel.value = (state.unit && unitReady(state.unit)) ? state.unit : '';
+}
+
+function renderMark(){
+  const el = $('#markCard');
+  const d = stackDelta();
+  const hasBtc = state.holdings.some(h => h.asset === 'BTC' && h.type !== 'cash');
+  if(!d || !hasBtc){ el.className = 'mark hidden'; el.innerHTML = ''; return; }
+
+  /* fresh for a few days after a mark lands, so it is noticed and then quiets */
+  const age = Math.round((new Date(todayISO()) - new Date(d.mark.at))/86400000);
+  el.className = 'mark' + (!d.only && age <= 3 ? ' fresh' : '');
+
+  if(d.only){
+    el.innerHTML = '<span class="eyebrow">Stacking from ' + dateText(d.mark.due) + '</span>' +
+      '<span class="big"><span class="flat">' +
+      Math.round(d.mark.sats).toLocaleString('en-GB') + ' sats</span><em>baseline</em></span>' +
+      '<p class="note">The first comparison lands ' + dateText(nextMark(d.mark.due)) +
+      '. If you know what you held then, correct it here.</p>';
+  }else{
+    const up = d.sats > 0, down = d.sats < 0;
+    const cls = up ? 'up' : down ? 'down' : 'flat';
+    const span = 'since ' + dateText(d.mark.at);
+    el.innerHTML = '<span class="eyebrow">Stacked ' + span + '</span>' +
+      '<span class="big"><span class="' + cls + '">' + satsFmt(d.sats) + '</span>' +
+      (d.pct != null ? '<em>' + (d.pct >= 0 ? '+' : '\u2212') +
+        Math.abs(d.pct).toFixed(1) + '% on ' +
+        Math.round(d.mark.sats).toLocaleString('en-GB') + '</em>' : '') + '</span>' +
+      (d.est > 0 ? '<p class="note">includes ~' +
+        Math.round(d.est).toLocaleString('en-GB') + ' estimated from repeat buys</p>' : '');
+  }
+  el.onclick = () => goto('stack');
+}
+
+function renderStackPanel(){
+  const marks = (state.stack && state.stack.marks) || [];
+  const list = $('#stackList');
+  const now = totalSats();
+  const rows = [];
+
+  if(marks.length){
+    const last = marks[marks.length-1];
+    rows.push({ when:'Now', sub:Math.round(now).toLocaleString('en-GB') + ' sats',
+      d:now - last.sats });
+  }
+  for(let i = marks.length - 1; i > 0; i--){
+    rows.push({ when:dateText(marks[i].due),
+      sub:Math.round(marks[i].sats).toLocaleString('en-GB') + ' sats' +
+        (marks[i].at !== marks[i].due ? ' \u00b7 taken ' + dateText(marks[i].at) : ''),
+      d:marks[i].sats - marks[i-1].sats });
+  }
+  if(marks.length){
+    rows.push({ when:dateText(marks[0].due),
+      sub:Math.round(marks[0].sats).toLocaleString('en-GB') + ' sats \u00b7 baseline',
+      d:null });
+  }
+
+  list.innerHTML = '';
+  if(!rows.length){
+    list.innerHTML = '<p class="empty">Nothing marked yet. Add some Bitcoin and the first ' +
+      'mark is taken straight away.</p>';
+  }
+  rows.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'hist';
+    const cls = r.d == null ? '' : r.d > 0 ? 'up' : r.d < 0 ? 'down' : 'flat';
+    div.innerHTML = '<span class="when">' + escapeHtml(r.when) +
+      '<small>' + escapeHtml(r.sub) + '</small></span>' +
+      (r.d == null ? '' : '<span class="d ' + cls + '">' + satsFmt(r.d) + '</span>');
+    list.appendChild(div);
+  });
+
+  $('#baseAmt').value = marks.length ? Math.round(marks[marks.length-1].sats) : '';
+  $('#baseLabel').textContent = marks.length
+    ? 'Sats held on ' + dateText(marks[marks.length-1].due)
+    : 'Sats held';
 }
 
 function renderWhere(){
@@ -2292,7 +2494,8 @@ addEventListener('appinstalled', async () => {
    A simple stack. Every level also pushes a history entry, so Android's
    back gesture steps back through screens instead of leaving the app.
    ===================================================================== */
-const TITLES = { settings:'Settings', add:'Add a holding', cur:'Currency', spend:'Living costs',
+const TITLES = { settings:'Settings', add:'Add a holding', cur:'Currency',
+  stack:'Monthly mark', spend:'Living costs',
   data:'Your data', diag:'Diagnostics', about:'How this works' };
 const stack = [];
 
@@ -2306,11 +2509,12 @@ function paintScreen(){
   document.body.classList.toggle('locked', !!top);
 
   if(onScreen){
-    ['settings','add','cur','spend','data','diag','about'].forEach(name =>
+    ['settings','add','cur','stack','spend','data','diag','about'].forEach(name =>
       $('#panel'+name.charAt(0).toUpperCase()+name.slice(1)).classList.toggle('hidden', name !== top));
     $('#screenTitle').textContent = TITLES[top] || '';
     $('#screen').scrollTop = 0;
     if(top === 'diag') runDiagnostics();
+    if(top === 'stack'){ renderStackPanel(); $('#baseMsg').textContent = ''; }
     if(top === 'spend'){
       $('#spendCur').value = state.spend ? state.spend.cur : state.cur;
       $('#spendAmt').value = state.spend ? state.spend.amount : '';
@@ -2557,6 +2761,22 @@ async function cyclePeriod(){
     if(await fetchChanges(cur)){ await save(); render(); }
   }
 }
+
+$('#baseSave').onclick = async () => {
+  const marks = (state.stack && state.stack.marks) || [];
+  const el = $('#baseMsg');
+  if(!marks.length){ el.className = 'msg'; el.textContent = 'Nothing marked yet.'; return; }
+  const v = parseFloat(($('#baseAmt').value || '').replace(/[,\s]/g,''));
+  if(!isFinite(v) || v < 0){
+    el.className = 'msg'; el.textContent = 'Enter a number of sats, like 9383697.'; return;
+  }
+  marks[marks.length-1].sats = Math.round(v);
+  await save();
+  render();
+  renderStackPanel();
+  el.className = 'msg ok';
+  el.textContent = 'Corrected. The next mark measures from there.';
+};
 
 $('#spendSave').onclick = async () => {
   const v = parseFloat(($('#spendAmt').value || '').replace(/[,\s\u00A3$\u20AC]/g,''));

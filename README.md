@@ -4,6 +4,39 @@ A watch-only tally of the Bitcoin and Monero you hold across every wallet.
 Type in the amounts you know, paste in Bitcoin addresses you want watched, and
 see one total. It cannot generate a seed, hold a key, or sign anything.
 
+## Layout
+
+The main screen is the ledger and nothing else. The gear opens Settings, which
+holds three sub-screens: **Add a holding**, **Your data** (backup, restore,
+storage status) and **How this works**. The `+` in the header jumps straight to
+the add screen, and adding something returns you to the ledger with a brief
+confirmation, since seeing the row appear is the real confirmation.
+
+Every screen pushes a history entry, so Android's back gesture steps back
+through them instead of closing the app.
+
+## The icons are not optional
+
+On Android the installed app is built ("minted") by Google's servers, and
+those servers fetch the manifest icons over the public network. So the icons
+must be **real files at real URLs**. Data URIs embedded in the manifest do not
+work: they pass the browser's local check, so you still get offered "Add to
+Home screen", but minting then fails and Android falls back to a plain
+shortcut — an icon that just opens a browser tab.
+
+All of these must return 200:
+
+    /icon-192.png
+    /icon-512.png
+    /icon-maskable-512.png
+
+Settings → Diagnostics reports exactly which are missing.
+
+`id` is deliberately absent from the manifest so it defaults to `start_url`.
+Setting `id` to `"./"` is a trap — per spec it resolves against the **origin**,
+not the manifest's folder, so every app on the same `username.github.io`
+account would share one id and collide.
+
 ## Deploy
 
 The files are already relative-pathed, so they work from a repo subpath
@@ -19,6 +52,170 @@ install and offline behaviour only appear on the deployed URL, not on a
 `file://` copy. For local testing: `python3 -m http.server 8080` then visit
 `http://localhost:8080` (localhost is treated as secure).
 
+## Cash
+
+A holding can be a cash balance: amount, currency, optionally the date you
+have held it from and an interest rate. It counts toward the total and gets
+its own group and segment on the allocation bar.
+
+Cash is priced like any other asset. Its rate against every unit is derived
+from Bitcoin's own price — GBP to gold is `btc.xau / btc.gbp` — so no extra
+endpoint is involved. That means cash follows the unit switch: view in SATS
+and a £5,000 balance shows as 10,000,000 sats, shrinking as Bitcoin rises.
+
+Its change figure is the inverse of what the unit did. Priced in `u`, a
+balance held in `c` moves by `(1 + btc's move in u) / (1 + btc's move in c) - 1`.
+In sats that reduces to the inverse of Bitcoin's move: Bitcoin up 5% shows the
+cash down 4.76%; Bitcoin down 20% shows it up 25%.
+
+### Opportunity cost, not purchasing power
+
+With a date set, the row reports what buying Bitcoin instead would have done,
+using the daily history already fetched for repeat buys. If an interest rate
+is given, the starting balance is backed out of today's figure first, so the
+comparison is fair to the cash rather than pretending it earned nothing.
+
+This is **opportunity cost against one volatile asset**, and the app says so
+rather than calling it purchasing power. Purchasing power is measured against
+goods, which is CPI, and is a different question with a different answer — in
+a year Bitcoin falls 40%, cash gains on Bitcoin while still losing to
+inflation.
+
+## Topping up a balance
+
+Open a typed holding and the amount field has two modes: **Set to**, which
+replaces the figure, and **Add to it**, which adds to what is already there.
+Bitcoin amounts default to **sats** everywhere — counting zeros in `0.00021`
+is how mistakes happen. Monero stays in XMR, since piconero is twelve decimal
+places. The conversion line shows
+the resulting balance before you commit.
+
+Adding on the Add-a-holding screen with a label that already exists does the
+same thing rather than creating a duplicate row — it asks first, showing the
+current figure and what it would become. Doing this to a watched wallet is
+refused, since that balance comes from the chain.
+
+Sats need no price, so top-ups work offline.
+
+## Entering an amount in cash
+
+A typed holding can be entered either as a coin amount or as what it is worth
+in GBP, USD or EUR — pick the unit beside the field. A live line shows the
+conversion both ways as you type.
+
+What is stored is always the **coin amount**, converted at the price at the
+moment you enter it. Typing £500 does not peg the holding to £500; it records
+whatever Bitcoin £500 buys today, and that figure then moves with the market,
+which is the thing that is actually true tomorrow. The conversion line says so.
+
+Cash entry needs a price, so it is refused while prices are unavailable and
+the field asks for the coin amount instead. Sats need no price and work
+offline.
+
+Switching the unit converts what is in the field rather than reinterpreting
+the digits: 0.05 BTC becomes 5000000 sats, not 0.05 sats. The exact figure is
+held alongside the rounded text, so viewing a holding in pounds — where two
+decimals cannot express 9,383,697 sats — and switching back returns the
+original to the sat. Typing discards it and takes what you typed.
+
+## Priced in something other than money
+
+Two separate choices, deliberately kept apart:
+
+- **Currency** — GBP, USD, EUR or AUD. Lives in Settings, because it rarely changes.
+  Everything else is derived from it.
+- **Priced in** — the small box beside the total. It lists your currency and
+  then only what you can price against: GOLD, SILVER, SATS, MONTHS. Five items
+  rather than seven, and none of them are alternatives to each other in the way
+  three fiats were. Choosing MONTHS before living costs are set takes you to
+  that screen instead of silently doing nothing.
+
+Tapping the total itself still cycles through whatever is available.
+
+Gold and silver come straight from CoinGecko as `xau` and `xag`, quoted per
+troy ounce and shown in grams, switching to kilograms past 1,000 g.
+
+**Months** is your own number, not a market price. Set what a typical month
+costs under Settings → Living costs, and the total reads `7.42 months` instead
+of a cash figure. It is folded into the price table as a derived rate, so
+group headings, rows and the 24h change all work unchanged. Because the
+divisor is a constant, the 24h percentage in months is identical to the one in
+cash — only the units differ.
+
+A unit that has no price hides itself: the selector still lists it, but the
+app stays in cash and says why in the price line.
+
+When priced in gold or silver, the price line also shows what that metal did
+against your currency, so the headline can be checked: Bitcoin +21.8% in
+sterling with gold +1.2% gives (1.218 / 1.012) − 1 ≈ +20.4% against gold. The
+two figures sitting close together is normal — gold moves a couple of percent
+in a month while Bitcoin moves twenty.
+
+Months is arithmetically identical to your currency, because dividing by a
+fixed number cannot change a percentage. If you want months to reflect
+inflation, raise the monthly figure in Settings as your costs actually rise;
+the app will not guess at it.
+
+In gold or silver the change figure is the move **against that metal** — a day
+where Bitcoin rose 5% in sterling while gold rose 3.5% shows as 1.5%.
+
+## The monthly mark
+
+On the 21st of each month Assay writes down how many sats you hold, and the
+card above the ledger shows the difference from the month before. It counts
+**sats, not value** — whether you stacked is a separate question from what the
+price did, and the top of the plate already answers the second one.
+
+The card is live, not monthly: it shows the running figure any time you open
+the app, and turns brass for three days after a new mark lands so the 21st is
+noticed. Settings → Monthly mark keeps the full log.
+
+A few deliberate choices:
+
+- **An empty ledger marks nothing.** Otherwise the first holding you recorded
+  would later read as a month of stacking you never did.
+- **A missed month catches up.** Open the app on 3 February and the January
+  mark is taken then, labelled with the date it was actually taken rather than
+  pretending it was the 21st.
+- **The first mark is a baseline**, since there is no history to compare
+  against. If you know what you held on that date, correct it in Settings.
+- It measures what the ledger says, so adding a wallet you already owned counts
+  as a gain and spending from a watched address counts as a loss. Repeat buys
+  are included at their estimate, and the card says how much of the figure
+  that is.
+
+Marks are capped at 48 — four years.
+
+## The change figure
+
+The pill beside the percentage sets the period: tap it to cycle **24h → 7d →
+30d → 1y**. The group headings follow the same setting, so you can see which
+coin carried the month rather than just the day.
+
+24h comes free with the price call. The longer periods need
+`/coins/markets`, which returns all four at once in whichever unit is on
+screen — one extra request, made when you first ask for a longer period or
+switch units. If a period has no figure, the row keeps the pill visible and
+says so rather than vanishing, since otherwise there would be no way back to a
+period that does have one.
+
+## The change figure, in detail
+
+The arrow and percentage under the total are **price movement only**. Your
+current coin amounts are valued twice — at today's price and at the price at
+the start of the period — and compared. Because the amounts are identical on both sides of
+that comparison, adding to a holding cannot move the percentage; only the
+market can. With both coins held it is a value-weighted blend of the two.
+
+Each coin's own 24h move sits beside its heading, so you can see which one
+did the work. With a single coin held, the blended total is arithmetically
+identical to that coin's chip — there is one function behind both.
+
+The total hides itself rather than guessing if CoinGecko hasn't supplied a 24h change
+for a coin you actually hold. The percentage stays visible when figures are
+masked, since it reveals nothing about how much you have; the cash amount
+beside it is blurred with everything else.
+
 ## Where the data lives
 
 `localStorage`, under the key `assay:v1`, on the device only. It survives
@@ -32,11 +229,76 @@ Safari clears it after about 7 days of not opening a site that isn't on the
 home screen. Installing to the home screen makes the grant much more likely;
 the "Your data" panel shows whether it was given.
 
+## Repeat buys (DCA)
+
+A holding can be a schedule instead of a fixed amount: what each buy costs,
+how often, and the date of the first one. Every scheduled buy is valued at
+that day's closing price, pulled from CoinGecko's daily history and cached on
+device, so the figure is built from real prices rather than today's price
+applied backwards.
+
+Reusing a label folds the new schedule into the holding that already has it,
+rather than making a second row. A row can carry any number of schedules —
+useful when the amount changed, since the older buys keep their own price
+history instead of being rewritten at the new rate. Open the row to stop,
+edit or remove individual schedules.
+
+Folding a repeat buy into a **typed amount** converts that holding: the figure
+you typed becomes the confirmed base as of today, and only buys from today
+onward are added on top, so a schedule that started months ago doesn't get
+counted twice. Folding into a **watched wallet** is refused — the chain
+balance already includes anything that landed there.
+
+It is still an estimate, and the app says so — the row is tagged `est.`, the
+amount carries a `~`, and the total states how much of it is estimated. Fees
+and the exact time of day will make the real figure drift, so open the row and
+put in the true number from your exchange whenever you check. That fixes the
+amount as confirmed and restarts the estimate from that date.
+
+A start date in the future is fine — the schedule sits in the ledger counting
+nothing until the day arrives, so you can set one up in advance.
+
+Buys with no price within five days of the date are counted and reported
+separately rather than being valued at a guess. Stopping a schedule freezes it
+at the date you stopped.
+
+### Prices merge, never replace
+
+New figures are folded over the existing price table rather than swapping it
+out. This matters because the fallback source (mempool.space) only knows
+GBP/USD/EUR: replacing wholesale wiped the gold, silver and sats rates, and
+since the picker only offers units it has a price for, those options silently
+disappeared from the app.
+
+The price call is also throttled to once every 45 seconds unless you press
+refresh yourself. A single refresh can already mean a price call, a changes
+call and a history call, and CoinGecko's free tier does not take much.
+
+### Currencies vs units
+
+`FIATS` and `UNITS` are the two lists, and `setUnit` accepts a value from
+either — anything else is ignored rather than assigned. A unit must never land
+in the currency slot: it is the default for new holdings and the base every
+other unit is derived from, so `cur = 'sats'` breaks the whole price table and
+shows the unit twice in the picker. Loading state repairs that if it finds it,
+and restoring a backup only accepts a real currency.
+
+Adding a new unit means adding it to `UNITS` and `UNIT_LABEL`; the picker,
+the tap-cycle ring and the guard all read from there.
+
+Adding a currency means adding it to `FIATS`, `SYM` and `CUR_NAME`. Every
+currency control — the settings list and the five dropdowns on the repeat-buy,
+cash and living-costs forms — is generated from those at boot, and the price
+request builds its `vs_currencies` from the same list. They were hardcoded in
+six places once; that is how a list drifts out of step with itself.
+
 ### Schema
 
-Stored state is version 2. A v1 record held one `address` per watched holding;
-v2 holds an `addresses` array so one wallet can span many. Old records and old
-backup files migrate automatically on load.
+Stored state is version 4. A v1 record held one `address` per watched holding;
+v2 holds an `addresses` array so one wallet can span many. v3 adds `dca`
+holdings and a cached `history` of daily prices. v4 moves the schedule fields
+into a `schedules` array so one holding can have several. Old records and old backup
+files migrate automatically on load.
 
 ## What talks to the network
 
@@ -44,6 +306,7 @@ backup files migrate automatically on load.
 |---|---|---|
 | Address balance | `mempool.space/api/address/{addr}` | never |
 | Prices | CoinGecko, falling back to mempool.space for BTC | never; last values kept on device |
+| Daily price history | CoinGecko `market_chart`, only if a repeat buy exists | yes, on device; only the missing tail is fetched |
 | App shell, icons, fonts | this origin + Google Fonts | yes, by the service worker |
 
 Balances and prices are deliberately never served from the cache. Offline, the
@@ -75,6 +338,26 @@ Deliberately not supported. Deriving addresses client-side needs a bundled
 crypto library, and an extended public key sitting in browser storage exposes
 every address in that wallet, past and future — a worse thing to leak than a
 list of individual addresses. Pasting one is rejected with an explanation.
+
+## When the PWA misbehaves
+
+Settings → Diagnostics checks each requirement in turn and shows what failed:
+secure context, service worker registration and state, whether the offline
+copy actually holds the shell, the manifest, the icons, install status,
+storage, and the app version. **Force update** unregisters the worker and
+deletes every cache, then reloads — that clears a shell that has got stuck on
+an old version. Holdings live in localStorage and are untouched by it.
+
+Common causes:
+
+- **Served over `http://` or opened as a `file://`** — service workers need
+  https or localhost, so nothing installs.
+- **No installable icon** — Chromium refuses to install without one and
+  quietly degrades the menu entry to a plain home-screen shortcut. The
+  embedded manifest icons prevent this; Diagnostics reports whether they are
+  being read.
+- **Old shell cached** — an installed copy keeps serving the previous
+  version until `SHELL_VERSION` changes and the worker updates.
 
 ## Updating
 
