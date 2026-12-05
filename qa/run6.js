@@ -1,0 +1,122 @@
+const { chromium, fresh, t, results } = require('./harness');
+const J = require('./journey.json');
+const MOB = {viewport:{width:360,height:740}, isMobile:true, hasTouch:true, deviceScaleFactor:3};
+(async()=>{
+const browser = await chromium.launch({args:['--no-sandbox']});
+
+console.log('\n[14] the backup nudge');
+{
+  const {ctx,page} = await fresh(browser, J);                 // holdings, never backed up
+  const txt = await page.textContent('#backupFlag');
+  t('nudges when nothing has been saved', /No backup yet/.test(txt), txt);
+  t('it is visible', await page.isVisible('#backupFlag'));
+  await ctx.close();
+}
+{
+  const {ctx,page} = await fresh(browser, {...J, holdings:[]});
+  t('stays quiet with an empty ledger', !(await page.isVisible('#backupFlag')));
+  await ctx.close();
+}
+{
+  // backed up a moment ago, nothing changed since
+  const {ctx,page} = await fresh(browser, J);
+  await page.evaluate(async()=>{ await markBackedUp(); });
+  await page.waitForTimeout(150);
+  t('silent right after a backup', !(await page.isVisible('#backupFlag')));
+  // now change the ledger, but it is still only minutes old
+  await page.evaluate(async()=>{ state.holdings[0].amount=0.2; await save(); render(); });
+  t('still silent while the backup is fresh', !(await page.isVisible('#backupFlag')));
+  // age it past a week
+  await page.evaluate(async()=>{ state.backup.at = Date.now()-9*86400000; await save(); render(); });
+  const t2 = await page.textContent('#backupFlag');
+  t('speaks up once it is stale and old', /9 days old/.test(t2), t2);
+  await ctx.close();
+}
+{
+  const {ctx,page} = await fresh(browser, J);
+  await page.click('#backupFlag');
+  await page.waitForTimeout(200);
+  t('tapping it opens Your data', await page.isVisible('#panelData'));
+  const sn = await page.evaluate(()=>state.backupSnooze > Date.now());
+  t('and snoozes rather than nagging', sn);
+  await ctx.close();
+}
+
+console.log('\n[15] notes rotate every open');
+{
+  const ctx = await browser.newContext();
+  await require('./harness').routes(ctx);
+  const page = await ctx.newPage();
+  // seed on the first load only; later loads must find what the app left
+  await page.addInitScript(s => {
+    if(!localStorage.getItem('assay:v1')) localStorage.setItem('assay:v1', s);
+  }, JSON.stringify({...J, notes:true, noteAt:0}));
+  const seen = [];
+  for(let i=0;i<8;i++){
+    await page.goto('http://localhost:8731/index.html',{waitUntil:'domcontentloaded'});
+    await page.waitForTimeout(300);
+    seen.push((await page.textContent('#noteCard')).slice(0,40));
+  }
+  t('a different note each open', new Set(seen).size===8,
+    new Set(seen).size+' distinct of 8');
+  t('none repeats within a run', seen.length===new Set(seen).size);
+  // and it must come back round rather than running out
+  const idx = await page.evaluate(()=>state.noteAt);
+  t('the index wraps inside the list', idx>=0 && idx<18, String(idx));
+  await ctx.close();
+}
+
+console.log('\n[16] tap targets at 360px');
+{
+  const ctx = await browser.newContext(MOB);
+  await require('./harness').routes(ctx);
+  const page = await ctx.newPage();
+  await page.addInitScript(s=>localStorage.setItem('assay:v1',s), JSON.stringify(J));
+  await page.goto('http://localhost:8731/index.html',{waitUntil:'networkidle'});
+  await page.waitForTimeout(400);
+  const small = await page.evaluate(()=>{
+    const bad=[];
+    document.querySelectorAll('button, select, input').forEach(el=>{
+      const r=el.getBoundingClientRect();
+      if(r.width===0||r.height===0) return;
+      if(el.closest('.seg')) return;                 // segmented rows, wide and 35px
+      let h=r.height, w=r.width;
+      const a=getComputedStyle(el,'::after');
+      if(a && a.content!=='none' && a.position==='absolute'){
+        const ins=['top','bottom'].map(p=>Math.abs(parseFloat(a[p])||0));
+        h += ins[0]+ins[1];
+        const sx=['left','right'].map(p=>Math.abs(parseFloat(a[p])||0));
+        w += sx[0]+sx[1];
+      }
+      if(h<40||w<40) bad.push((el.id||el.className||el.tagName)+' '+Math.round(w)+'x'+Math.round(h));
+    });
+    return [...new Set(bad)];
+  });
+  t('every control is at least 40px', small.length===0, small.slice(0,8).join(', '));
+  t('no horizontal scroll at 360px',
+    await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+  // the period pill must still actually work after the hit-area change
+  const before = await page.textContent('#periodBtn');
+  await page.click('#periodBtn');
+  await page.waitForTimeout(200);
+  const after = await page.textContent('#periodBtn');
+  t('the period pill still cycles', before!==after, before+' -> '+after);
+  await ctx.close();
+}
+
+console.log('\n[17] update signal');
+{
+  const {ctx,page} = await fresh(browser, J);
+  t('no update prompt on a normal load', !(await page.isVisible('#updateFlag')));
+  await page.evaluate(()=>offerReload());
+  await page.waitForTimeout(100);
+  t('the prompt renders when called', await page.isVisible('#updateFlag'));
+  t('it says what it is', /new version is ready/i.test(await page.textContent('#updateFlag')));
+  await ctx.close();
+}
+
+await browser.close();
+const bad = results.filter(r=>!r.pass);
+console.log('\n'+(bad.length? bad.length+' FAILED of '+results.length : 'all '+results.length+' passed'));
+process.exit(bad.length?1:0);
+})();

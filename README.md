@@ -179,9 +179,11 @@ chevron at 1.36:1 that was effectively invisible.
 ## Notes from the record
 
 A line at the foot of the ledger: a short dated quotation, or a milestone in
-plain description — the genesis block, the pizza, the first halving. One a
-day, the same all day, so it reads as something placed rather than something
-shuffling. Tap for the next. Turn them off in Appearance.
+plain description — the genesis block, the pizza, the first halving. A new one
+every time the app opens, stepping through the list in order rather than
+picking at random, since random repeats and the point is not seeing the same
+line twice. The index is written to storage immediately, so a quick glance at
+a balance still advances it. Tap for the next. Turn them off in Appearance.
 
 ## The monthly mark
 
@@ -328,6 +330,14 @@ Seven attempts to break out of it through that field — quote escapes, a second
 `connect-src`, `javascript:`, `data:`, plain http, an overlong host — are in
 the test suite.
 
+## It asks you to back up
+
+Nothing here exists on a server, because there is no server — so a file is the
+only safety net, and nobody writes one unprompted. A line appears on the
+ledger when the ledger has changed since the last backup *and* that backup is
+at least a week old, or there has never been one. Tapping it opens Your data
+and snoozes the prompt for thirty days; saving a backup clears the snooze.
+
 ## Backups are encrypted
 
 The backup file is the most revealing thing this app produces: every amount,
@@ -368,6 +378,14 @@ figures are unverified until you have checked them.
 The backup also carries the monthly marks now. Prices and price history are
 left out because they come back on the next refresh, but marks cannot be
 refetched from anywhere.
+
+## Updating
+
+The service worker takes over as soon as it installs, but a page already open
+keeps running the HTML it loaded with. The app now watches for that and shows
+*a new version is ready — tap to load it*, and re-checks whenever it comes
+back to the foreground. Force update in Diagnostics is still there for a shell
+that has genuinely stuck.
 
 ## Where the data lives
 
