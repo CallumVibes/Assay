@@ -161,16 +161,20 @@ where Bitcoin rose 5% in sterling while gold rose 3.5% shows as 1.5%.
 
 ## Appearance
 
-Two themes, in Settings → Appearance: **Dark** (brass on ink) and **Light**
-(burnt orange on warm white), plus **Auto**, which follows the phone and
-switches with it. The theme is written to the document before first paint, so
+Two themes, in Settings → Appearance: **Light** (burnt orange on warm white,
+the default) and **Dark** (brass on ink), plus **Auto**, which follows the
+phone. Light is set on the `<html>` element itself, so it holds even before a
+line of script runs. The theme is written to the document before first paint, so
 there is no flash of the wrong one on load.
 
 The light accent is `#B45309`, not Bitcoin orange. `#F7931A` on white is
 2.3:1 — it fails legibility outright. The chosen shade clears 4.5:1 as text
-and takes white on top as a fill. Every colour in both themes is checked
-against WCAG AA; the test that does it also caught the dark alert red sitting
-at 3.91:1, which is why it is now `#D4705A`.
+and takes white on top as a fill. Every colour in both themes is checked against WCAG AA — not from a table of
+values but by sweeping every rendered label in a real browser and measuring it
+against the background it actually sits on. That sweep caught three failures a
+static check had missed: the dark alert red at 3.91:1, the dim accent used for
+the "est." tag and unit hint at 3.66:1 in dark and 4.22:1 in light, and a
+chevron at 1.36:1 that was effectively invisible.
 
 ## Notes from the record
 
@@ -301,9 +305,12 @@ is the answer, and your own node removes the address lookups entirely.
 
 Two leaks found by testing and closed:
 
-- **Web fonts** were fetched from Google on every cold load, telling them your
-  address. They are now **off by default**, with the system stack as the
-  fallback; switch them back on in Appearance if you prefer the typefaces.
+- **Web fonts are gone.** They were fetched from Google on every cold load —
+  the only request this app made that had nothing to do with money, and it
+  told Google your address. There is no setting to bring them back: the
+  typefaces are whatever your device already has, and the font hosts are out
+  of the content policy entirely. A test proves none loads even from an old
+  install that had them switched on.
 - **The price-history request** carried `days=` computed from your exact first
   purchase date, pinpointing the day you started stacking. It is now rounded
   to a coarse step, so the same request covers thousands of people.

@@ -1,12 +1,10 @@
-/* Assay service worker
+/* HODL'D service worker
    - App shell is precached so it opens instantly and works with no signal.
-   - Fonts are cached at runtime so the type survives offline.
    - Balance and price APIs are NEVER cached: a stale balance is a lie.
      When they fail, the app falls back to the figures it saved on device.
    Bump SHELL_VERSION whenever index.html changes to push the update out. */
 
-const SHELL_VERSION = 'hodld-shell-v40';
-const FONT_CACHE    = 'hodld-fonts-v1';
+const SHELL_VERSION = 'hodld-shell-v43';
 
 /* CORE must cache for offline to work at all. EXTRA is best-effort:
    one missing icon must not stop the worker installing, which would cost
@@ -40,7 +38,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keep = [SHELL_VERSION, FONT_CACHE];
+    const keep = [SHELL_VERSION];
     for(const key of await caches.keys()){
       if(!keep.includes(key)) await caches.delete(key);
     }
@@ -48,28 +46,10 @@ self.addEventListener('activate', event => {
   })());
 });
 
-const isFont = url =>
-  url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-
 self.addEventListener('fetch', event => {
   const req = event.request;
   if(req.method !== 'GET') return;
   const url = new URL(req.url);
-
-  // Fonts: cache first, fill in the background.
-  if(isFont(url)){
-    event.respondWith((async () => {
-      const cache = await caches.open(FONT_CACHE);
-      const hit = await cache.match(req);
-      if(hit) return hit;
-      try{
-        const res = await fetch(req);
-        if(res.ok || res.type === 'opaque') cache.put(req, res.clone());
-        return res;
-      }catch(e){ return new Response('', {status:504}); }
-    })());
-    return;
-  }
 
   // Live data (mempool.space, CoinGecko): straight to the network, never cached.
   if(url.origin !== self.location.origin) return;

@@ -3,7 +3,7 @@
 Run the app in real Chrome via Playwright, against mocked upstreams.
 
     cd .. && python3 -m http.server 8731 &
-    node run.js && node run2.js && node run3.js
+    for f in run run2 run3 run4 run5; do node $f.js || break; done
 
 - `run.js`  — boot in both themes, every unit, a full five-holding session,
               privacy of every outbound request, and script injection.
@@ -12,6 +12,10 @@ Run the app in real Chrome via Playwright, against mocked upstreams.
 - `run3.js` — privacy after hardening, the content policy blocking
               exfiltration, a self-hosted node, and seven attempts to break
               out of the policy through the node URL.
+- `run4.js` — proof that no font is ever loaded, including from an old
+              install that had them switched on.
+- `run5.js` — light as the default, auto following the phone, and a live
+              contrast sweep of every rendered label in both themes.
 - `checkhtml.py` — escape sequences left as literal text, and tag balance.
 
-109 assertions. Every one must pass before a push.
+134 assertions. Every one must pass before a push.

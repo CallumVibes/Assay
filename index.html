@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -21,12 +21,11 @@
       node = ' ' + v.split('/').slice(0,3).join('/');
     }
   }
-  var fonts = saved.webfonts === true;
   document.write('<meta http-equiv="Content-Security-Policy" content="' +
     "default-src 'none';" +
     "script-src 'self' 'unsafe-inline';" +
-    "style-src 'self' 'unsafe-inline'" + (fonts ? ' https://fonts.googleapis.com' : '') + ';' +
-    "font-src 'self'" + (fonts ? ' https://fonts.gstatic.com' : '') + ';' +
+    "style-src 'self' 'unsafe-inline';" +
+    "font-src 'self';" +
     "img-src 'self' data:;" +
     "connect-src 'self' https://api.coingecko.com https://mempool.space" + node + ';' +
     "manifest-src 'self';base-uri 'none';form-action 'none';object-src 'none'" + '">');
@@ -38,13 +37,13 @@
    gives a flash of the wrong one. */
 try{
   var _s = JSON.parse(localStorage.getItem('assay:v1') || '{}');
-  var _t = _s.theme || 'dark';
+  var _t = _s.theme || 'light';
   if(_t === 'auto') _t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   document.documentElement.dataset.theme = _t;
 }catch(e){}
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#131519">
+<meta name="theme-color" content="#F7F4EE">
 <link rel="icon" href="data:image/png;base64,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" sizes="192x192">
 <link rel="apple-touch-icon" href="data:image/png;base64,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">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -52,24 +51,12 @@ try{
 <meta name="apple-mobile-web-app-title" content="HODL’D">
 <meta name="mobile-web-app-capable" content="yes">
 
-<script>
-/* Web fonts are the only request this app makes that is not about your
-   money, and it tells Google your address every cold load. Off is a
-   setting, so it can be stopped for good; the CSS falls back to the
-   system stack. */
-try{
-  var _f = JSON.parse(localStorage.getItem('assay:v1') || '{}');
-  if(_f.webfonts === true){
-    document.write('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'+
-      '<link rel="stylesheet" referrerpolicy="no-referrer" '+
-      'href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700'+
-      '&family=IBM+Plex+Mono:wght@400;500;600&display=swap">');
-  }
-}catch(e){}
-</script>
+<!-- No web fonts. The typefaces are whatever is already on the device,
+     so the only hosts this app can reach are the two that price it. -->
 <style>
 :root{
   --ink:#131519; --panel:#191D23; --plate:#20252C; --rule:#2E353D;
+  --accent-dim:#B8884A;
   --on-accent:#15181C;
   --accent-bg:#1D1B15;
   --alert-bg:#231A19;
@@ -81,8 +68,8 @@ try{
   --patina:#79A697; --patina-lo:#4C6E63;
   --oxide:#D4705A; --bone:#EAE6DC; --mute:#8A9199;
   color-scheme:dark;
-  --sans:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --mono:ui-monospace,'SF Mono','Roboto Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;
 }
 /* Light. Bitcoin orange reads at 2.3:1 on white, so the accent is a
    deeper burnt orange that clears 4.5:1 as text and still takes white
@@ -93,6 +80,7 @@ html[data-theme="light"]{
   --brass:#B45309; --brass-lo:#C2600A;
   --patina:#1F6F5C; --patina-lo:#2F8A74;
   --oxide:#B3391F; --bone:#1A1D21; --mute:#6B6256;
+  --accent-dim:#A8500A;
   --on-accent:#FFFFFF;
   --accent-bg:#FFF6EA;
   --alert-bg:#FDEEE9;
@@ -166,7 +154,7 @@ body.locked{overflow:hidden}
   line-height:1.05;letter-spacing:-.02em;margin:12px 0 2px;font-variant-numeric:tabular-nums;
   cursor:pointer;user-select:none;-webkit-user-select:none}
 .fiat:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:2px}
-.eyebrow em{font-style:normal;color:var(--brass-lo);margin-left:6px}
+.eyebrow em{font-style:normal;color:var(--accent-dim);margin-left:6px}
 .fiat .sym{color:var(--brass);font-weight:400}
 .chg{font-family:var(--mono);font-size:12.5px;margin-top:7px;
   display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -226,7 +214,7 @@ body.locked{overflow:hidden}
 .row-amt{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;flex:0 0 auto}
 .row-amt .a{font-size:14.5px;font-weight:500;display:block}
 .row-amt .f{font-size:11.5px;color:var(--mute);display:block;margin-top:2px}
-.chev{color:var(--rule);font-family:var(--mono);font-size:15px;flex:0 0 auto}
+.chev{color:var(--mute);font-family:var(--mono);font-size:15px;flex:0 0 auto}
 .seen-btn{display:block;width:100%;margin:-4px 0 10px;padding:8px;background:var(--alert-bg);
   border:1px solid var(--oxide);border-radius:3px;color:var(--oxide);font-family:var(--mono);
   font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
@@ -262,7 +250,7 @@ input[type=date]:focus{outline:2px solid var(--brass);outline-offset:1px;border-
 .conv b{color:var(--brass);font-weight:500}
 .est-note{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:9px}
 .est-note b{color:var(--brass);font-weight:500}
-.tag.est{color:var(--brass-lo);border-color:var(--brass-lo)}
+.tag.est{color:var(--accent-dim);border-color:var(--brass-lo)}
 .sched{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--ink);
   border:1px solid var(--rule);border-radius:3px;margin-bottom:6px}
 .sched.off{opacity:.55}
@@ -674,12 +662,12 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     </div>
 
     <div id="panelLook" class="hidden">
-      <p class="notes" style="margin-bottom:14px">Dark is brass on ink. Light is burnt orange
-        on warm white — a deeper orange than Bitcoin’s, because the bright one reads at
-        2.3:1 on white and fails legibility outright.</p>
+      <p class="notes" style="margin-bottom:14px">Light is burnt orange on warm white, and the
+        default. Dark is brass on ink. The orange is deeper than Bitcoin’s, because the
+        bright one reads at 2.3:1 on white and fails legibility outright.</p>
       <div class="seg pat" id="themeSeg" style="margin-bottom:16px">
-        <button data-theme="dark" aria-pressed="true">Dark</button>
-        <button data-theme="light" aria-pressed="false">Light</button>
+        <button data-theme="light" aria-pressed="true">Light</button>
+        <button data-theme="dark" aria-pressed="false">Dark</button>
         <button data-theme="auto" aria-pressed="false">Auto</button>
       </div>
       <p class="notes" style="margin-bottom:18px">Auto follows whatever your phone is set to,
@@ -693,15 +681,9 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <button data-notes="false" aria-pressed="false">Hide them</button>
       </div>
 
-      <p class="notes" style="margin-bottom:12px"><b>Web fonts.</b> The typefaces come from
-        Google, which is the only request this app makes that is not about your money: it
-        tells them your address every time the app loads cold. Turning them off uses the
-        fonts already on your phone and stops the request for good. Takes effect on the next
-        load.</p>
-      <div class="seg pat" id="fontSeg">
-        <button data-fonts="true" aria-pressed="true">Google fonts</button>
-        <button data-fonts="false" aria-pressed="false">System fonts</button>
-      </div>
+      <p class="notes"><b>Typefaces</b> are whatever your device already has. HODL’D
+        loads no fonts from anywhere, so there is nothing to switch on and no third party
+        to tell.</p>
     </div>
 
     <div id="panelCur" class="hidden">
@@ -945,7 +927,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v40';
+const SHELL_TAG = 'v43';
 const KEY = 'assay:v1';
 let brokenStore = false;
 const store = (() => {
@@ -1001,7 +983,7 @@ async function askPersist(){
    STATE
    ===================================================================== */
 let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null,
-  satsLead:false, target:null, theme:'dark', notes:false, webfonts:false, node:'',
+  satsLead:false, target:null, theme:'light', notes:false, node:'',
   backup:null, addrWarned:false,
   holdings:[], masked:false,
   prices:null, changes:{}, history:{}, installDismissed:false };
@@ -1060,11 +1042,9 @@ function migrate(s){
   if(!s.history) s.history = {};
   if(!s.changes) s.changes = {};
   if(!s.stack || !Array.isArray(s.stack.marks)) s.stack = { marks:[] };
-  if(['dark','light','auto'].indexOf(s.theme) < 0) s.theme = 'dark';
+  if(['dark','light','auto'].indexOf(s.theme) < 0) s.theme = 'light';
   if(typeof s.notes !== 'boolean') s.notes = true;
-  /* Default off: it is the only request this app makes that has nothing
-     to do with your money. */
-  if(typeof s.webfonts !== 'boolean') s.webfonts = false;
+  delete s.webfonts;        /* no longer a choice; no fonts are loaded */
   if(typeof s.node !== 'string') s.node = '';
   if(s.restored && !s.restored.from) s.restored = null;
   if(!s.period) s.period = '24h';
@@ -3268,7 +3248,7 @@ function renderNote(){
    ===================================================================== */
 const THEMES = ['dark','light','auto'];
 const resolvedTheme = () => state.theme === 'auto'
-  ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+  ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
   : state.theme;
 
 function applyTheme(){
@@ -3280,8 +3260,6 @@ function applyTheme(){
     b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme)));
   document.querySelectorAll('#notesSeg button').forEach(b =>
     b.setAttribute('aria-pressed', String((b.dataset.notes === 'true') === !!state.notes)));
-  document.querySelectorAll('#fontSeg button').forEach(b =>
-    b.setAttribute('aria-pressed', String((b.dataset.fonts === 'true') === !!state.webfonts)));
 }
 try{
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
@@ -3587,14 +3565,6 @@ $('#nodeClear').onclick = async () => {
   $('#nodeMsg').textContent = 'Back to mempool.space on the next load.';
   render();
 };
-
-document.querySelectorAll('#fontSeg button').forEach(b => b.onclick = async () => {
-  state.webfonts = b.dataset.fonts === 'true';
-  document.querySelectorAll('#fontSeg button').forEach(x =>
-    x.setAttribute('aria-pressed', String((x.dataset.fonts === 'true') === state.webfonts)));
-  await save();
-  render();
-});
 
 document.querySelectorAll('#notesSeg button').forEach(b => b.onclick = async () => {
   state.notes = b.dataset.notes === 'true';

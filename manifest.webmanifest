@@ -10,8 +10,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait",
-  "background_color": "#131519",
-  "theme_color": "#131519",
+  "background_color": "#F7F4EE",
+  "theme_color": "#F7F4EE",
   "categories": [
     "finance",
     "utilities"
