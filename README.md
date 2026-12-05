@@ -186,6 +186,29 @@ A few deliberate choices:
 
 Marks are capped at 48 — four years.
 
+### Leading with sats
+
+Settings → Your stack has a **Lead with sats** toggle. With it on the headline
+becomes the sat count and the money drops to a line beneath it: *+127,000 sats
+since 5 Dec · worth £5,568.73*. Nothing is hidden, the emphasis is inverted.
+It only engages when there is Bitcoin to count, since a headline of `0 sats`
+helps nobody.
+
+### Stacking rate and milestones
+
+Once there is a fortnight of marks, the panel works out a rate — *averaging
+10,664 sats a day over 19 days* — measured across every mark held, not just
+the last two.
+
+From that rate comes an estimated date for the next milestone. The ladder is
+0.001, 0.005, 0.01, 0.021, 0.05, 0.1, 0.21, 0.5 and a whole coin; the app
+picks the next rung above what you hold, or you can set your own target in
+sats.
+
+A fortnight is the floor on purpose: two days of data extrapolated to a date
+in 2028 is a guess wearing a number's clothes. A flat or shrinking stack gives
+no date at all rather than one in the far future or the past.
+
 ## The change figure
 
 The pill beside the percentage sets the period: tap it to cycle **24h → 7d →

@@ -282,6 +282,19 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .sheet-actions .submit{margin-top:0;flex:2}
 .sheet-actions .ghost{flex:1}
 
+.stackline{display:block;width:100%;text-align:left;background:none;border:0;
+  padding:0;margin:8px 0 0;font-family:var(--mono);font-size:13px;cursor:pointer;
+  font-variant-numeric:tabular-nums;color:var(--mute)}
+.stackline b{font-weight:500}
+.stackline .up{color:var(--patina)}
+.stackline .down{color:var(--oxide)}
+.stackline:hover b,.stackline:focus-visible b{color:var(--brass)}
+.masked .stackline{filter:blur(8px)}
+.bar{height:4px;background:var(--rule);border-radius:2px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--brass);transition:width .5s ease}
+.goal{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px;
+  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.goal b{color:var(--brass);font-weight:500}
 .mark{margin-top:22px;padding:14px 16px;background:var(--panel);
   border:1px solid var(--rule);border-left:3px solid var(--rule);border-radius:3px;
   cursor:pointer;width:100%;text-align:left;display:block;color:inherit;font:inherit}
@@ -353,6 +366,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       </div>
       <div class="fiat" id="fiat" role="button" tabindex="0"
         aria-label="Total held. Tap to switch between cash and gold.">£0.00</div>
+      <button class="stackline hidden" id="stackLine" type="button"></button>
       <div class="chg hidden" id="chg"></div>
       <div class="coinline">
         <span class="b">₿&nbsp;<b id="btcTot">0</b></span>
@@ -404,7 +418,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       </button>
       <button class="row nav" type="button" data-go="stack">
         <div class="row-main">
-          <div class="row-label">Monthly mark</div>
+          <div class="row-label">Your stack</div>
           <div class="row-sub" id="stackSummary">Sats stacked, measured on the 21st</div>
         </div><span class="chev" aria-hidden="true">\u203A</span>
       </button>
@@ -523,6 +537,26 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         many sats you hold, then shows the difference from the month before. It counts
         <b>sats, not value</b> \u2014 whether you stacked is a separate question from what the
         price did, and the top of the ledger already answers the second one.</p>
+      <div class="settle" style="margin-bottom:16px">
+        <p id="rateLine">Not enough marks yet to work out a rate.</p>
+        <div class="seg pat" id="leadSeg" style="margin-bottom:0">
+          <button data-lead="false" aria-pressed="true">Lead with money</button>
+          <button data-lead="true" aria-pressed="false">Lead with sats</button>
+        </div>
+      </div>
+
+      <div class="settle" style="margin-bottom:16px">
+        <p id="goalLine">No milestone yet.</p>
+        <label class="fld" style="margin-bottom:10px"><span>Aim for <em>\u2014 sats, or blank for the next rung up</em></span>
+          <input type="text" id="goalAmt" inputmode="numeric" placeholder="10000000">
+        </label>
+        <div class="ghosts">
+          <button class="ghost" id="goalSave">Set the target</button>
+          <button class="ghost" id="goalClear">Clear</button>
+        </div>
+        <p class="msg" id="goalMsg"></p>
+      </div>
+
       <div id="stackList"></div>
       <div class="settle" style="margin-top:16px">
         <p>If the figure Assay started from is wrong \u2014 it only knows what the ledger said
@@ -699,7 +733,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v31';
+const SHELL_TAG = 'v32';
 const KEY = 'assay:v1';
 const store = (() => {
   try{
@@ -740,7 +774,8 @@ async function askPersist(){
 /* =====================================================================
    STATE
    ===================================================================== */
-let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null, holdings:[], masked:false,
+let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null,
+  satsLead:false, target:null, holdings:[], masked:false,
   prices:null, changes:{}, history:{}, installDismissed:false };
 const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', months:'' };
 const CUR_NAME = { gbp:'Pound sterling', usd:'US dollar', eur:'Euro', aud:'Australian dollar' };
@@ -1441,6 +1476,47 @@ function nextMark(iso){
   return isoOf(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth()+1, MARK_DAY)));
 }
 
+/* How fast the stack is growing, measured across every mark held. Needs a
+   fortnight before it says anything: two days of data extrapolated to a
+   milestone date is a guess dressed as a figure. */
+function stackRate(){
+  const marks = (state.stack && state.stack.marks) || [];
+  if(!marks.length) return null;
+  const first = marks[0];
+  const days = Math.round((new Date(todayISO()) - new Date(first.at))/86400000);
+  if(days < 14) return null;
+  const gained = totalSats() - first.sats;
+  return { perDay:gained/days, days:days, from:first.at, gained:gained };
+}
+
+/* A ladder a stacker actually thinks in, in sats. */
+const LADDER = [100000, 500000, 1000000, 2100000, 5000000,
+                10000000, 21000000, 50000000, 100000000];
+const LADDER_NAME = { 2100000:'0.021 \u20bf', 21000000:'0.21 \u20bf', 100000000:'a whole coin' };
+const ladderName = t => LADDER_NAME[t] || (t/1e8).toFixed(
+  t >= 10000000 ? 1 : t >= 1000000 ? 2 : 3).replace(/0+$/,'').replace(/\.$/,'') + ' \u20bf';
+
+function milestone(){
+  const now = totalSats();
+  if(now <= 0) return null;
+  const target = state.target || LADDER.find(t => t > now);
+  if(!target || target <= 0) return null;
+  const rate = stackRate();
+  const left = target - now;
+  let eta = null;
+  if(rate && rate.perDay > 0 && left > 0){
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() + Math.ceil(left/rate.perDay));
+    eta = isoOf(d);
+  }
+  return {
+    target:target, name:ladderName(target), now:now, left:left,
+    pct:Math.max(0, Math.min(100, now/target*100)),
+    eta:eta, done:left <= 0,
+    custom:!!state.target
+  };
+}
+
 const satsFmt = n => (n < 0 ? '\u2212' : '+') +
   Math.abs(Math.round(n)).toLocaleString('en-GB') + ' sats';
 const hasMoved = h => h.type === 'watch' && h.addresses.some(a => a.moved);
@@ -1551,12 +1627,28 @@ function render(){
   const cashVal = state.holdings.filter(h => h.type === 'cash')
     .reduce((sum,h) => sum + (valueOf(h,cur) || 0), 0);
 
-  $('#fiat').innerHTML = bigValue(btcVal+xmrVal+cashVal, cur);
-  $('#unitHint').textContent = UNIT_NAME[cur] ? 'in '+UNIT_NAME[cur] : 'in '+cur.toUpperCase();
+  /* Stack first: the sat count is the headline and the money is the aside.
+     Only when there is Bitcoin to count \u2014 otherwise it is a nonsense zero. */
+  const sats = totalSats();
+  const lead = state.satsLead && sats > 0;
+  const fiatText = fiatFmt(btcVal+xmrVal+cashVal, cur);
+
+  if(lead){
+    $('#fiat').innerHTML = sats.toLocaleString('en-GB')+'<span class="sym"> sats</span>';
+    $('#unitHint').textContent = 'stacked';
+  }else{
+    $('#fiat').innerHTML = bigValue(btcVal+xmrVal+cashVal, cur);
+    $('#unitHint').textContent = UNIT_NAME[cur] ? 'in '+UNIT_NAME[cur] : 'in '+cur.toUpperCase();
+  }
+  renderStackLine(lead, fiatText);
   renderUnits(cur);
   $('#curSummary').textContent = state.cur.toUpperCase();
   const sd = stackDelta();
-  $('#stackSummary').textContent = !sd ? 'Sats stacked, measured on the 21st'
+  const r = stackRate();
+  $('#stackSummary').textContent = r
+    ? Math.round(r.perDay).toLocaleString('en-GB')+' sats a day \u00b7 '+
+      (milestone() ? milestone().pct.toFixed(0)+'% of '+milestone().name : 'no target')
+    : !sd ? 'Sats stacked, measured on the 21st'
     : sd.only ? 'Baseline set ' + dateText(sd.mark.due)
     : satsFmt(sd.sats) + ' since ' + dateText(sd.mark.at);
   document.querySelectorAll('#curList button').forEach(b =>
@@ -1772,6 +1864,21 @@ function renderUnits(cur){
   sel.value = (state.unit && unitReady(state.unit)) ? state.unit : '';
 }
 
+function renderStackLine(lead, fiatText){
+  const el = $('#stackLine');
+  if(!lead){ el.className = 'stackline hidden'; el.innerHTML = ''; return; }
+  const d = stackDelta();
+  const bits = [];
+  if(d && !d.only){
+    const cls = d.sats > 0 ? 'up' : d.sats < 0 ? 'down' : '';
+    bits.push('<b class="'+cls+'">'+satsFmt(d.sats)+'</b> since '+dateText(d.mark.at));
+  }
+  bits.push('worth '+fiatText);
+  el.className = 'stackline';
+  el.innerHTML = bits.join('  \u00b7  ');
+  el.onclick = () => goto('stack');
+}
+
 function renderMark(){
   const el = $('#markCard');
   const d = stackDelta();
@@ -1800,6 +1907,19 @@ function renderMark(){
       (d.est > 0 ? '<p class="note">includes ~' +
         Math.round(d.est).toLocaleString('en-GB') + ' estimated from repeat buys</p>' : '');
   }
+  /* With the plate leading on sats the delta is already up there; keep the
+     card only for the goal, which the plate has no room for. */
+  const ms = milestone();
+  if(state.satsLead && d && !d.only) el.innerHTML = '';
+  if(ms && !ms.done){
+    el.innerHTML += (el.innerHTML ? '' : '<span class="eyebrow">Next milestone</span>') +
+      '<div class="bar"><i style="width:'+ms.pct.toFixed(1)+'%"></i></div>' +
+      '<div class="goal"><span>'+ms.pct.toFixed(ms.pct < 10 ? 1 : 0)+'% of <b>'+ms.name+'</b></span>'+
+      '<span>'+(ms.eta ? 'around '+dateText(ms.eta) : Math.round(ms.left).toLocaleString('en-GB')+' sats to go')+
+      '</span></div>';
+    el.className = el.className.replace(' hidden','') || 'mark';
+  }
+  if(!el.innerHTML.trim()){ el.className = 'mark hidden'; }
   el.onclick = () => goto('stack');
 }
 
@@ -1840,6 +1960,24 @@ function renderStackPanel(){
       (r.d == null ? '' : '<span class="d ' + cls + '">' + satsFmt(r.d) + '</span>');
     list.appendChild(div);
   });
+
+  const rate = stackRate();
+  $('#rateLine').innerHTML = rate
+    ? 'Averaging <b>'+Math.round(rate.perDay).toLocaleString('en-GB')+' sats a day</b> over '+
+      rate.days+' days, '+satsFmt(rate.gained)+' since '+dateText(rate.from)+'.'
+    : 'A rate needs a fortnight of marks. Keep the app open on the 21st and it builds itself.';
+
+  const ms = milestone();
+  $('#goalLine').innerHTML = !ms ? 'Add some Bitcoin and a milestone appears.'
+    : ms.done ? '<b>'+ms.name+'</b> reached. Set a higher target below.'
+    : '<b>'+ms.name+'</b> \u2014 '+ms.pct.toFixed(1)+'% there, '+
+      Math.round(ms.left).toLocaleString('en-GB')+' sats to go'+
+      (ms.eta ? ', around <b>'+dateText(ms.eta)+'</b> at your current rate' : '')+'.'+
+      (ms.custom ? '' : ' This is the next rung up; set your own below.');
+
+  document.querySelectorAll('#leadSeg button').forEach(b =>
+    b.setAttribute('aria-pressed', String((b.dataset.lead === 'true') === !!state.satsLead)));
+  $('#goalAmt').value = state.target || '';
 
   $('#baseAmt').value = marks.length ? Math.round(marks[marks.length-1].sats) : '';
   $('#baseLabel').textContent = marks.length
@@ -2495,7 +2633,7 @@ addEventListener('appinstalled', async () => {
    back gesture steps back through screens instead of leaving the app.
    ===================================================================== */
 const TITLES = { settings:'Settings', add:'Add a holding', cur:'Currency',
-  stack:'Monthly mark', spend:'Living costs',
+  stack:'Your stack', spend:'Living costs',
   data:'Your data', diag:'Diagnostics', about:'How this works' };
 const stack = [];
 
@@ -2761,6 +2899,35 @@ async function cyclePeriod(){
     if(await fetchChanges(cur)){ await save(); render(); }
   }
 }
+
+document.querySelectorAll('#leadSeg button').forEach(b => b.onclick = async () => {
+  state.satsLead = b.dataset.lead === 'true';
+  await save();
+  render();
+  renderStackPanel();
+});
+
+$('#goalSave').onclick = async () => {
+  const el = $('#goalMsg');
+  const v = parseFloat(($('#goalAmt').value || '').replace(/[,\s]/g,''));
+  if(!isFinite(v) || v <= 0){
+    el.className = 'msg'; el.textContent = 'Enter a number of sats, like 10000000.'; return;
+  }
+  if(v <= totalSats()){
+    el.className = 'msg';
+    el.textContent = 'You already hold that. Aim higher than '+totalSats().toLocaleString('en-GB')+'.';
+    return;
+  }
+  state.target = Math.round(v);
+  await save(); render(); renderStackPanel();
+  el.className = 'msg ok'; el.textContent = 'Set.';
+};
+$('#goalClear').onclick = async () => {
+  state.target = null;
+  await save(); render(); renderStackPanel();
+  $('#goalMsg').className = 'msg ok';
+  $('#goalMsg').textContent = 'Back to the next rung up.';
+};
 
 $('#baseSave').onclick = async () => {
   const marks = (state.stack && state.stack.marks) || [];
