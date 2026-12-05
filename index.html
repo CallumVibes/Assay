@@ -361,7 +361,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 <section class="plate">
     <div class="total">
       <div class="eyebrow">
-        <span>Total held <em id="unitHint">in GBP</em></span>
+        <span><span id="totalLabel">Total held</span> <em id="unitHint">in GBP</em></span>
         <select class="cur-select" id="cur" aria-label="Priced in"></select>
       </div>
       <div class="fiat" id="fiat" role="button" tabindex="0"
@@ -733,7 +733,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v32';
+const SHELL_TAG = 'v33';
 const KEY = 'assay:v1';
 const store = (() => {
   try{
@@ -964,6 +964,20 @@ function bigValue(n, cur){
     '<span class="sym"> '+p.unit+'</span>';
   return '<span class="sym">'+SYM[cur]+'</span>'+
     n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+/* A satoshi is one hundred-millionth of a bitcoin. That is a definition,
+   not a market. CoinGecko's own sats rate is derived and drifts — it
+   reported 100,997,120 sats to the bitcoin, 1% out — which made Bitcoin
+   appear to move against itself. Derive it here and ignore theirs. */
+const SATS = 1e8;
+function deriveSats(){
+  const p = state.prices;
+  if(!p || !p.btc) return;
+  p.btc.sats = SATS;
+  delete p.btc.sats_24h_change;          /* nothing can move against itself */
+  const base = FIATS.find(c => p.btc[c] != null && p.xmr && p.xmr[c] != null);
+  if(base && p.btc[base]) p.xmr.sats = p.xmr[base]/p.btc[base]*SATS;
 }
 
 /* Months is not a market price — it is your own number, folded into the
@@ -1224,6 +1238,7 @@ function mergePrices(next, partial){
     at: Date.now(),
     partial: !!partial
   };
+  deriveSats();
   deriveMonths();
 }
 
@@ -1295,7 +1310,10 @@ async function fetchHistory(asset, cur){
    offer, in whichever unit is on screen, in a single call. */
 function changeCur(){
   const c = displayCur();
-  return c === 'months' ? (state.spend ? state.spend.cur : state.cur) : c;
+  /* months and sats are both derived from the base currency's figures */
+  if(c === 'months') return state.spend ? state.spend.cur : state.cur;
+  if(c === 'sats') return state.cur;
+  return c;
 }
 
 async function fetchChanges(cur){
@@ -1543,6 +1561,7 @@ function cashChange(cashCur, cur, period){
 function unitOwnChange(unit, period){
   if(!unit || unit === state.cur) return null;
   if(unit === 'months') return 0;      /* a fixed divisor cannot move */
+  if(unit === 'sats') return assetChange('BTC', state.cur, period);
   const inCur = assetChange('BTC', state.cur, period);
   const inUnit = assetChange('BTC', unit, period);
   if(inCur == null || inUnit == null) return null;
@@ -1561,6 +1580,17 @@ function unitPrice(unit){
 
 function assetChange(asset, cur, period){
   period = period || state.period || '24h';
+  /* Priced in sats, Bitcoin is flat by definition and Monero's move is its
+     move against Bitcoin. Derived, never fetched: CoinGecko's sats series
+     carries the same 1% drift as its sats rate. */
+  if(cur === 'sats'){
+    if(asset === 'BTC') return 0;
+    const base = state.cur;
+    const x = assetChange('XMR', base, period), b = assetChange('BTC', base, period);
+    if(x == null || b == null) return null;
+    const f = (1 + x/100)/(1 + b/100);
+    return isFinite(f) ? (f - 1)*100 : null;
+  }
   if(asset === 'CASH'){
     const rows = state.holdings.filter(h => h.type === 'cash');
     if(!rows.length) return null;
@@ -1631,12 +1661,22 @@ function render(){
      Only when there is Bitcoin to count \u2014 otherwise it is a nonsense zero. */
   const sats = totalSats();
   const lead = state.satsLead && sats > 0;
-  const fiatText = fiatFmt(btcVal+xmrVal+cashVal, cur);
+  /* The aside is money. Saying "11,541,626 sats, worth 12,343,699 sats"
+     is no kind of aside, so this is always in your currency, whatever the
+     picker is set to. */
+  const bPx = p && p.btc ? p.btc[state.cur] : null;
+  const xPx = p && p.xmr ? p.xmr[state.cur] : null;
+  const baseTotal = (bPx ? btcAmt*bPx : 0) + (xPx ? xmrAmt*xPx : 0) +
+    state.holdings.filter(h => h.type === 'cash')
+      .reduce((sum,h) => sum + (valueOf(h, state.cur) || 0), 0);
+  const fiatText = (bPx || xPx) ? fiatFmt(baseTotal, state.cur) : null;
 
   if(lead){
     $('#fiat').innerHTML = sats.toLocaleString('en-GB')+'<span class="sym"> sats</span>';
-    $('#unitHint').textContent = 'stacked';
+    $('#totalLabel').textContent = 'Stacked';
+    $('#unitHint').textContent = '';
   }else{
+    $('#totalLabel').textContent = 'Total held';
     $('#fiat').innerHTML = bigValue(btcVal+xmrVal+cashVal, cur);
     $('#unitHint').textContent = UNIT_NAME[cur] ? 'in '+UNIT_NAME[cur] : 'in '+cur.toUpperCase();
   }
@@ -1681,8 +1721,9 @@ function render(){
     const own = unitOwnChange(cur, state.period);
     const up = unitPrice(cur);
     if(own != null && cur !== 'months'){
+      /* a sat is worth a small fraction of a penny; "£0.00" says nothing */
       const bit = (UNIT_NAME[cur] || cur)+' '+
-        (up ? money(up, state.cur)+' ' : '')+
+        (up && up >= 0.005 ? money(up, state.cur)+' ' : '')+
         (own >= 0 ? '\u2191' : '\u2193')+Math.abs(own).toFixed(1)+'% '+state.period;
       line += '   \u00B7   '+bit;
     }else if(cur === 'months'){
@@ -1873,7 +1914,7 @@ function renderStackLine(lead, fiatText){
     const cls = d.sats > 0 ? 'up' : d.sats < 0 ? 'down' : '';
     bits.push('<b class="'+cls+'">'+satsFmt(d.sats)+'</b> since '+dateText(d.mark.at));
   }
-  bits.push('worth '+fiatText);
+  if(fiatText) bits.push('worth '+fiatText);
   el.className = 'stackline';
   el.innerHTML = bits.join('  \u00b7  ');
   el.onclick = () => goto('stack');
@@ -2984,7 +3025,8 @@ if('serviceWorker' in navigator && location.protocol === 'https:'){
 (async function init(){
   const saved = migrate(await store.get());
   if(saved && Array.isArray(saved.holdings)) state = Object.assign(state, saved);
-  deriveMonths();   /* prices are restored from disk before any fetch */
+  deriveSats();     /* prices are restored from disk before any fetch */
+  deriveMonths();
   buildCurrencyControls();
   syncForm();
   render();                 /* saved figures paint before any network call */

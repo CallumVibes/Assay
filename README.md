@@ -186,6 +186,20 @@ A few deliberate choices:
 
 Marks are capped at 48 — four years.
 
+### A satoshi is a definition, not a market
+
+One bitcoin is one hundred-millionth-divisible, always. CoinGecko's `sats`
+vs_currency is derived on their side and drifts — it reported **100,997,120**
+sats to the bitcoin, 1% out — so the app ignores it and sets the rate itself.
+Monero's sats price comes from its price against bitcoin.
+
+The same applies to the change figures. Priced in sats, Bitcoin is flat by
+definition, and Monero's move is its move against Bitcoin. Both are derived
+rather than fetched, which also saves a request.
+
+Trusting their figure made Bitcoin appear to fall 25% against itself and put
+two different sat counts for the same holding on one screen.
+
 ### Leading with sats
 
 Settings → Your stack has a **Lead with sats** toggle. With it on the headline
