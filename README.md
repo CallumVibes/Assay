@@ -277,6 +277,47 @@ for a coin you actually hold. The percentage stays visible when figures are
 masked, since it reveals nothing about how much you have; the cash amount
 beside it is blurred with everything else.
 
+## Backups are encrypted
+
+The backup file is the most revealing thing this app produces: every amount,
+every watched address, every label. The addresses are the worst of it — they
+are permanent, and anyone who reads one can follow it on the chain for good.
+
+So "Save a backup" asks for a passphrase and writes AES-GCM-256, with the key
+stretched by PBKDF2-SHA256 at 600,000 iterations (OWASP's figure) over a
+random 16-byte salt and a fresh 12-byte IV. Nothing but the envelope is
+readable: the test suite greps the file for a known amount, address, label and
+sat count and fails if any appears. GCM authenticates, so a tampered file is
+refused rather than silently mis-decrypted.
+
+Lose the passphrase and the file is gone with it. There is no recovery and no
+back door — that is what makes it worth encrypting. Saving in the clear is
+still offered, behind an explicit confirmation.
+
+Note what this does *not* do: the live ledger in localStorage stays
+unencrypted. Encrypting it would mean a passphrase every time you glance at a
+balance, which defeats the app. The file is the thing that leaves the device,
+gets synced to cloud storage and sits in Downloads for years, so the file is
+what gets locked.
+
+## A restored backup is a snapshot, not a time machine
+
+Restoring a file written long ago brings back what was true then:
+
+- **Typed amounts and cash** come back frozen at that date.
+- **Watched addresses** refresh from the chain, so those are current.
+- **Repeat buys** are the sharp edge: the schedule keeps accruing from the
+  date in the file, so a year-old backup invents a year of buying that may
+  never have happened.
+
+Past 45 days the restore spells all three out before it runs, offers to stop
+any running schedules, and leaves a line on the ledger afterwards saying which
+figures are unverified until you have checked them.
+
+The backup also carries the monthly marks now. Prices and price history are
+left out because they come back on the next refresh, but marks cannot be
+refetched from anywhere.
+
 ## Where the data lives
 
 `localStorage`, under the key `assay:v1`, on the device only. It survives

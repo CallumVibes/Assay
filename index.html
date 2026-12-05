@@ -353,6 +353,10 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .hist .d.up{color:var(--patina)}
 .hist .d.down{color:var(--oxide)}
 .hist .d.flat{color:var(--mute)}
+.flag{display:block;width:100%;text-align:left;margin-top:20px;padding:12px 14px;
+  background:var(--alert-bg);border:1px solid var(--oxide);border-radius:3px;
+  color:var(--oxide);font-family:var(--mono);font-size:11.5px;line-height:1.55;
+  cursor:pointer}
 .note-card{display:block;width:100%;text-align:left;margin-top:34px;padding:18px 2px 4px;
   background:none;border:0;border-top:1px solid var(--rule);color:inherit;font:inherit;
   cursor:pointer}
@@ -435,6 +439,8 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <button class="ghost brass hidden" id="installBtn" style="flex:0 0 auto;min-width:0">Install</button>
     <button class="icon-btn" id="installX" aria-label="Dismiss">×</button>
   </section>
+
+  <button class="flag hidden" id="restoredFlag" type="button"></button>
 
   <button class="note-card hidden" id="noteCard" type="button"></button>
 
@@ -673,11 +679,45 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <div id="panelData" class="keep hidden">
 
     <p class="where" id="where">Checking where this can be saved…</p>
-    <div class="ghosts">
+    <div class="ghosts" style="margin-bottom:16px">
       <button class="ghost hidden" id="persistBtn">Keep it permanently</button>
-      <button class="ghost" id="exportBtn">Save a backup</button>
+      <button class="ghost brass" id="exportBtn">Save a backup</button>
       <button class="ghost" id="importBtn">Restore a backup</button>
       <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+    </div>
+
+    <div class="settle hidden" id="encBox">
+      <p><b>Lock it with a passphrase.</b> The file holds every amount, every
+        watched address and every label. Addresses are the worst of it: they are
+        permanent, and anyone who reads one can follow it on the chain for good.</p>
+      <label class="fld"><span>Passphrase</span>
+        <input type="password" id="encPass" autocomplete="new-password">
+      </label>
+      <label class="fld"><span>Again</span>
+        <input type="password" id="encPass2" autocomplete="new-password">
+      </label>
+      <p class="conv" id="encStrength"></p>
+      <div class="ghosts">
+        <button class="ghost brass" id="encGo">Encrypt and save</button>
+        <button class="ghost" id="encCancel">Cancel</button>
+      </div>
+      <p class="notes" style="margin-top:12px">Lose the passphrase and the file is
+        gone with it — there is no way back into it, by design. Four or five
+        unrelated words beat one clever one.</p>
+      <div class="ghosts" style="margin-top:12px">
+        <button class="ghost oxide" id="plainGo">Save without a passphrase</button>
+      </div>
+    </div>
+
+    <div class="settle hidden" id="decBox">
+      <p id="decWhen">This backup is encrypted.</p>
+      <label class="fld" style="margin-bottom:10px"><span>Passphrase</span>
+        <input type="password" id="decPass" autocomplete="current-password">
+      </label>
+      <div class="ghosts">
+        <button class="ghost brass" id="decGo">Unlock and restore</button>
+        <button class="ghost" id="decCancel">Cancel</button>
+      </div>
     </div>
     <p class="msg" id="keepMsg"></p>
     </div>
@@ -810,7 +850,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v38';
+const SHELL_TAG = 'v39';
 const KEY = 'assay:v1';
 const store = (() => {
   try{
@@ -852,7 +892,8 @@ async function askPersist(){
    STATE
    ===================================================================== */
 let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null,
-  satsLead:false, target:null, theme:'dark', notes:true, holdings:[], masked:false,
+  satsLead:false, target:null, theme:'dark', notes:true, backup:null,
+  holdings:[], masked:false,
   prices:null, changes:{}, history:{}, installDismissed:false };
 const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', months:'' };
 const CUR_NAME = { gbp:'Pound sterling', usd:'US dollar', eur:'Euro', aud:'Australian dollar' };
@@ -905,6 +946,7 @@ function migrate(s){
   if(!s.stack || !Array.isArray(s.stack.marks)) s.stack = { marks:[] };
   if(['dark','light','auto'].indexOf(s.theme) < 0) s.theme = 'dark';
   if(typeof s.notes !== 'boolean') s.notes = true;
+  if(s.restored && !s.restored.from) s.restored = null;
   if(!s.period) s.period = '24h';
   if(s.gold && !s.unit) s.unit = 'xau';   /* v4 had a gold on/off flag */
   /* A unit could once leak into the currency slot; put it back where it goes. */
@@ -1851,6 +1893,7 @@ function render(){
   if($('#periodBtn')) $('#periodBtn').onclick = cyclePeriod;
 
   renderMark();
+  renderFlag();
   renderNote();
 
   const estB = estimatedIn('BTC'), estM = estimatedIn('XMR');
@@ -2666,6 +2709,86 @@ $('#fAmtUnit').addEventListener('change', () => {
 /* =====================================================================
    DATA PANEL
    ===================================================================== */
+/* =====================================================================
+   BACKUP ENCRYPTION
+   The file is the most revealing thing this app produces: every amount,
+   every watched address, every label. Addresses are the worst of it \u2014
+   they are permanent and link to the whole chain history. AES-GCM with a
+   key stretched from a passphrase by PBKDF2. No passphrase, no file.
+   ===================================================================== */
+const KDF_ITER = 600000;          /* OWASP's figure for PBKDF2-SHA256 */
+const te = new TextEncoder(), td = new TextDecoder();
+
+function b64(buf){
+  const u = new Uint8Array(buf); let out = '';
+  for(let i = 0; i < u.length; i += 0x8000)
+    out += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(out);
+}
+const unb64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+const canEncrypt = () => !!(window.crypto && crypto.subtle && window.isSecureContext);
+
+async function deriveKey(pass, salt, iter){
+  const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2',
+    false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt:salt, iterations:iter, hash:'SHA-256' },
+    base, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+}
+
+async function sealBackup(obj, pass){
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(pass, salt, KDF_ITER);
+  const ct = await crypto.subtle.encrypt({ name:'AES-GCM', iv:iv }, key,
+    te.encode(JSON.stringify(obj)));
+  return { app:'hodld', enc:'aes-gcm-256', kdf:'pbkdf2-sha256', iter:KDF_ITER,
+    salt:b64(salt), iv:b64(iv), data:b64(ct), savedAt:new Date().toISOString() };
+}
+
+async function openBackup(env, pass){
+  const key = await deriveKey(pass, unb64(env.salt), env.iter || KDF_ITER);
+  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(env.iv) },
+    key, unb64(env.data));
+  return JSON.parse(td.decode(pt));
+}
+
+/* Everything worth keeping. Prices and price history are left out \u2014 they
+   come back on the next refresh \u2014 but the monthly marks cannot be
+   refetched from anywhere, so they travel with it. */
+function backupPayload(){
+  return { app:'hodld', version:4, savedAt:new Date().toISOString(),
+    cur:state.cur, theme:state.theme, notes:state.notes, satsLead:state.satsLead,
+    target:state.target, spend:state.spend, stack:state.stack,
+    holdings:state.holdings };
+}
+
+/* Cheap fingerprint, only to tell whether the ledger moved since the
+   last backup. Not a checksum and not used for anything else. */
+function ledgerPrint(){
+  const src = JSON.stringify([state.holdings, state.stack && state.stack.marks]);
+  let h = 0;
+  for(let i = 0; i < src.length; i++) h = (Math.imul(h, 31) + src.charCodeAt(i)) | 0;
+  return String(h);
+}
+const backupStale = () => !state.backup || state.backup.print !== ledgerPrint();
+
+function saveFile(obj, name){
+  const blob = new Blob([JSON.stringify(obj, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const stamp = () => new Date().toISOString().slice(0,10);
+
+async function markBackedUp(){
+  state.backup = { at:Date.now(), print:ledgerPrint() };
+  await save();
+  render();
+}
+
 function keepMsg(t, ok){ const el = $('#keepMsg'); el.textContent = t || ''; el.className = 'msg'+(ok?' ok':''); }
 
 $('#persistBtn').onclick = async () => {
@@ -2676,34 +2799,166 @@ $('#persistBtn').onclick = async () => {
     : 'The browser said no. On iOS, add HODL’D to your home screen and try again; that usually settles it. A backup file is the sure fix.', got);
 };
 
+function strengthNote(p){
+  if(!p) return '';
+  const words = p.trim().split(/\s+/).filter(Boolean).length;
+  if(p.length >= 20 || words >= 4) return 'Long enough to be worth the work of cracking.';
+  if(p.length >= 12) return 'Reasonable. Four unrelated words would be stronger.';
+  return 'Short. This file can be attacked offline, as fast as the attacker likes.';
+}
+$('#encPass').addEventListener('input', () => {
+  $('#encStrength').textContent = strengthNote($('#encPass').value);
+});
+
 $('#exportBtn').onclick = () => {
-  const payload = { app:'hodld', version:4, savedAt:new Date().toISOString(),
-    cur:state.cur, holdings:state.holdings };
-  const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'hodld-backup-'+new Date().toISOString().slice(0,10)+'.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  keepMsg('Backup saved. It holds your amounts and watched addresses \u2014 no keys.', true);
+  keepMsg('');
+  if(!canEncrypt()){
+    saveFile(backupPayload(), 'hodld-backup-'+stamp()+'.json');
+    markBackedUp();
+    keepMsg('Saved unencrypted \u2014 this browser offers no crypto here. Keep the file somewhere private.', true);
+    return;
+  }
+  $('#decBox').classList.add('hidden');
+  $('#encBox').classList.remove('hidden');
+  $('#encPass').value = ''; $('#encPass2').value = ''; $('#encStrength').textContent = '';
+  $('#encPass').focus();
+};
+$('#encCancel').onclick = () => { $('#encBox').classList.add('hidden'); keepMsg(''); };
+
+$('#encGo').onclick = async () => {
+  const p1 = $('#encPass').value, p2 = $('#encPass2').value;
+  if(p1.length < 8) return keepMsg('Use at least eight characters. Longer is better than cleverer.');
+  if(p1 !== p2) return keepMsg('The two do not match.');
+  keepMsg('Encrypting\u2026', true);
+  try{
+    const env = await sealBackup(backupPayload(), p1);
+    saveFile(env, 'hodld-backup-'+stamp()+'.json');
+    $('#encBox').classList.add('hidden');
+    $('#encPass').value = ''; $('#encPass2').value = '';
+    await markBackedUp();
+    keepMsg('Saved and locked. Without that passphrase the file is unreadable, including by you.', true);
+  }catch(e){
+    keepMsg('Could not encrypt it: '+(e.message || e));
+  }
+};
+
+$('#plainGo').onclick = async () => {
+  if(!confirm('Save it in the clear?\n\nAnyone who opens the file sees every amount you hold, '+
+    'every watched address and every label. Addresses stay readable on the chain for good.')) return;
+  saveFile(backupPayload(), 'hodld-backup-plain-'+stamp()+'.json');
+  $('#encBox').classList.add('hidden');
+  await markBackedUp();
+  keepMsg('Saved in the clear. Move it somewhere private and delete it from Downloads.', true);
 };
 
 $('#importBtn').onclick = () => $('#importFile').click();
+let pendingEnv = null;
+
+/* A restored backup is a snapshot, not a time machine. Typed amounts and
+   cash are frozen at the day it was written; watched addresses refresh
+   from the chain and are fine. A repeat buy is the sharp edge: its
+   schedule keeps accruing from the date in the file, so a year-old
+   backup invents a year of buying that may never have happened. */
+function backupAge(d){
+  if(!d || !d.savedAt) return null;
+  const t = new Date(d.savedAt).getTime();
+  if(isNaN(t)) return null;
+  return Math.max(0, Math.round((Date.now() - t)/86400000));
+}
+
+async function applyBackup(d, envDate){
+  d = migrate(d);
+  const days = backupAge(d) != null ? backupAge(d) : backupAge({savedAt:envDate});
+  const typed = d.holdings.filter(h => h.type === 'manual' || h.type === 'cash').length;
+  const dca = d.holdings.filter(h => h.type === 'dca' && (h.schedules||[])
+    .some(sc => !sc.paused)).length;
+
+  if(days != null && days > 45){
+    let warn = 'This backup is '+days+' days old.\n\n';
+    if(typed) warn += '\u2022 '+typed+' typed amount(s) will come back as they were then, '+
+      'not as they are now.\n';
+    warn += '\u2022 Watched addresses refresh from the chain, so those will be current.\n';
+    if(dca) warn += '\u2022 '+dca+' repeat buy(s) would accrue every scheduled buy since then, '+
+      'whether or not you actually kept buying.\n';
+    warn += '\nRestore anyway?';
+    if(!confirm(warn)) return false;
+  }
+  if(state.holdings.length && !confirm('Replace the '+state.holdings.length+
+    ' holding(s) on this device with the '+d.holdings.length+' in the backup?')) return false;
+  state.holdings = d.holdings;
+  if(d.cur && isFiat(d.cur)) state.cur = d.cur;
+  if(d.stack && Array.isArray(d.stack.marks)) state.stack = d.stack;
+  if(typeof d.target === 'number' || d.target === null) state.target = d.target;
+  if(d.spend !== undefined) state.spend = d.spend;
+  if(typeof d.satsLead === 'boolean') state.satsLead = d.satsLead;
+  if(typeof d.notes === 'boolean') state.notes = d.notes;
+  if(['dark','light','auto'].indexOf(d.theme) > -1){ state.theme = d.theme; applyTheme(); }
+
+  if(days != null && days > 45 && dca &&
+     confirm('Stop the '+dca+' repeat buy(s) as of today?\n\nThey will keep their history '+
+       'and you can start them again. Leaving them running counts '+days+' days of buys '+
+       'you may not have made.')){
+    state.holdings.forEach(h => {
+      if(h.type !== 'dca') return;
+      (h.schedules||[]).forEach(sc => {
+        if(!sc.paused){ sc.paused = true; sc.pausedAt = todayISO(); }
+      });
+    });
+  }
+  state.restored = (days != null && days > 45)
+    ? { at:Date.now(), from:(d.savedAt||envDate||'').slice(0,10), days:days } : null;
+  deriveMonths();
+  await markBackedUp();
+  keepMsg('Restored '+d.holdings.length+' holding(s)'+
+    (d.stack && d.stack.marks ? ' and '+d.stack.marks.length+' mark(s)' : '')+'.', true);
+  refresh();
+  return true;
+}
+
+$('#decCancel').onclick = () => {
+  pendingEnv = null; $('#decBox').classList.add('hidden'); keepMsg('');
+};
+$('#decGo').onclick = async () => {
+  if(!pendingEnv) return;
+  const pass = $('#decPass').value;
+  if(!pass) return keepMsg('Enter the passphrase it was saved with.');
+  keepMsg('Unlocking\u2026', true);
+  try{
+    const d = await openBackup(pendingEnv, pass);
+    if(!Array.isArray(d.holdings)) throw new Error('shape');
+    $('#decPass').value = '';
+    if(await applyBackup(d, pendingEnv.savedAt)){
+      pendingEnv = null; $('#decBox').classList.add('hidden');
+    }
+  }catch(e){
+    keepMsg('That did not open it. The passphrase is wrong, or the file is damaged.');
+  }
+};
+
 $('#importFile').onchange = async e => {
   const file = e.target.files && e.target.files[0];
   if(!file) return;
+  keepMsg('');
+  $('#encBox').classList.add('hidden');
   try{
     let d = JSON.parse(await file.text());
+    if(d && d.enc && d.data && d.salt){
+      if(!canEncrypt()) throw new Error('This browser cannot decrypt here.');
+      pendingEnv = d;
+      $('#decWhen').textContent = 'Encrypted backup' +
+        (d.savedAt ? ' from '+dateText(d.savedAt.slice(0,10)) : '')+'.';
+      $('#decPass').value = '';
+      $('#decBox').classList.remove('hidden');
+      $('#decPass').focus();
+      e.target.value = '';
+      return;
+    }
     if((d.app !== 'hodld' && d.app !== 'assay') || !Array.isArray(d.holdings)) throw new Error('shape');
-    d = migrate(d);
-    if(state.holdings.length && !confirm('Replace the '+state.holdings.length+' holding(s) on this device with the '+d.holdings.length+' in the backup?')) return;
-    state.holdings = d.holdings;
-    if(d.cur && isFiat(d.cur)) state.cur = d.cur;
-    await save(); render();
-    keepMsg('Restored '+d.holdings.length+' holding(s).', true);
-    refresh();
+    await applyBackup(d);
   }catch(err){
-    keepMsg('That file is not an HODL’D backup. Nothing was changed.');
+    keepMsg(!err.message || err.message === 'shape'
+      ? 'That file is not a HODL’D backup. Nothing was changed.'
+      : err.message);
   }finally{ e.target.value = ''; }
 };
 
@@ -2813,6 +3068,16 @@ function noteOfDay(){
   let h = 0;
   for(let i = 0; i < d.length; i++) h = (h*31 + d.charCodeAt(i)) >>> 0;
   return NOTES[(h + noteSkip) % NOTES.length];
+}
+
+function renderFlag(){
+  const el = $('#restoredFlag'), r = state.restored;
+  if(!r){ el.className = 'flag hidden'; el.innerHTML = ''; return; }
+  el.className = 'flag';
+  el.innerHTML = 'Restored from a backup of '+dateText(r.from)+', '+r.days+
+    ' days old. Typed amounts and cash are as they were then \u2014 check them against '+
+    'your wallets. Watched addresses are current. Tap to clear this.';
+  el.onclick = async () => { state.restored = null; await save(); render(); };
 }
 
 function renderNote(){
