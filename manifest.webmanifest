@@ -1,6 +1,6 @@
 {
-  "name": "Assay \u2014 what you hold",
-  "short_name": "Assay",
+  "name": "HODL\u2019D \u2014 what you hold",
+  "short_name": "HODL\u2019D",
   "description": "A watch-only tally of the Bitcoin and Monero you hold across every wallet. No keys, ever.",
   "start_url": "./",
   "scope": "./",

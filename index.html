@@ -3,16 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Assay — what you hold</title>
+<title>HODL’D — what you hold</title>
 <meta name="description" content="A watch-only tally of the Bitcoin and Monero you hold across every wallet.">
 
+<script>
+/* Set the theme before anything paints: reading it after the first render
+   gives a flash of the wrong one. */
+try{
+  var _s = JSON.parse(localStorage.getItem('assay:v1') || '{}');
+  var _t = _s.theme || 'dark';
+  if(_t === 'auto') _t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.dataset.theme = _t;
+}catch(e){}
+</script>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#131519">
 <link rel="icon" href="data:image/png;base64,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" sizes="192x192">
 <link rel="apple-touch-icon" href="data:image/png;base64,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">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Assay">
+<meta name="apple-mobile-web-app-title" content="HODL’D">
 <meta name="mobile-web-app-capable" content="yes">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,13 +31,38 @@
 <style>
 :root{
   --ink:#131519; --panel:#191D23; --plate:#20252C; --rule:#2E353D;
+  --on-accent:#15181C;
+  --accent-bg:#1D1B15;
+  --alert-bg:#231A19;
+  --grain:rgba(255,255,255,.017);
+  --scrim:rgba(8,9,11,.72);
+  --plate-shadow:inset 0 1px 0 rgba(255,255,255,.055),
+                 inset 0 -1px 0 rgba(0,0,0,.45), 0 10px 26px -18px #000;
   --brass:#C8A75E; --brass-lo:#8A7238;
   --patina:#79A697; --patina-lo:#4C6E63;
-  --oxide:#C15B45; --bone:#EAE6DC; --mute:#8A9199;
+  --oxide:#D4705A; --bone:#EAE6DC; --mute:#8A9199;
   color-scheme:dark;
   --sans:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
 }
+/* Light. Bitcoin orange reads at 2.3:1 on white, so the accent is a
+   deeper burnt orange that clears 4.5:1 as text and still takes white
+   on top as a fill. Checked, not guessed. */
+html[data-theme="light"]{
+  color-scheme:light;
+  --ink:#F7F4EE; --panel:#FFFFFF; --plate:#FFFFFF; --rule:#E2DCD2;
+  --brass:#B45309; --brass-lo:#C2600A;
+  --patina:#1F6F5C; --patina-lo:#2F8A74;
+  --oxide:#B3391F; --bone:#1A1D21; --mute:#6B6256;
+  --on-accent:#FFFFFF;
+  --accent-bg:#FFF6EA;
+  --alert-bg:#FDEEE9;
+  --grain:rgba(0,0,0,.012);
+  --scrim:rgba(45,38,28,.45);
+  --plate-shadow:inset 0 1px 0 rgba(255,255,255,.9),
+                 inset 0 -1px 0 rgba(0,0,0,.04), 0 8px 22px -16px rgba(70,56,38,.55);
+}
+
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;background:var(--ink)}
 body{
@@ -43,6 +78,7 @@ body.locked{overflow:hidden}
 .masthead{padding:28px 0 18px;display:flex;align-items:flex-start;gap:14px}
 .mark{flex:1;min-width:0}
 .mark h1{font-size:22px;font-weight:700;letter-spacing:.34em;text-transform:uppercase}
+.mark h1 .ap{letter-spacing:.06em;margin-left:-.14em;opacity:.65}
 .mark .rule-brass{height:2px;margin:9px 0;opacity:.75;
   background:linear-gradient(90deg,var(--brass-lo),var(--brass) 22%,var(--brass-lo) 60%,transparent)}
 .mark p{font-size:12.5px;color:var(--mute)}
@@ -52,9 +88,9 @@ body.locked{overflow:hidden}
   font-family:var(--mono);font-size:15px;display:grid;place-items:center;
   cursor:pointer;transition:color .15s,border-color .15s}
 .icon-btn:hover,.icon-btn:focus-visible{color:var(--brass);border-color:var(--brass-lo)}
-.icon-btn.brass{background:var(--brass);border-color:var(--brass);color:var(--ink);
+.icon-btn.brass{background:var(--brass);border-color:var(--brass);color:var(--on-accent);
   font-size:20px;font-weight:600;line-height:1}
-.icon-btn.brass:hover,.icon-btn.brass:focus-visible{color:var(--ink);border-color:var(--brass)}
+.icon-btn.brass:hover,.icon-btn.brass:focus-visible{color:var(--on-accent);border-color:var(--brass)}
 
 /* screens */
 .screen{position:fixed;inset:0;z-index:30;background:var(--ink);overflow-y:auto;
@@ -79,9 +115,9 @@ body.locked{overflow:hidden}
 /* plate */
 .plate{position:relative;background:var(--plate);border:1px solid var(--rule);
   border-radius:4px;overflow:hidden;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.055),inset 0 -1px 0 rgba(0,0,0,.45),0 10px 26px -18px #000}
+  box-shadow:var(--plate-shadow)}
 .plate::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(96deg,rgba(255,255,255,.017) 0 1px,transparent 1px 4px)}
+  background:repeating-linear-gradient(96deg,var(--grain) 0 1px,transparent 1px 4px)}
 .total{padding:22px 20px 18px}
 .eyebrow{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);
   display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -140,7 +176,7 @@ body.locked{overflow:hidden}
 .btc .row{border-left-color:var(--brass-lo)}
 .xmr .row{border-left-color:var(--patina-lo)}
 .row:hover,.row:focus-visible{border-color:var(--brass-lo)}
-.row.moved{border-color:var(--oxide);background:#231A19}
+.row.moved{border-color:var(--oxide);background:var(--alert-bg)}
 .row-main{flex:1;min-width:0}
 .row-label{font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:7px}
 .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
@@ -152,7 +188,7 @@ body.locked{overflow:hidden}
 .row-amt .a{font-size:14.5px;font-weight:500;display:block}
 .row-amt .f{font-size:11.5px;color:var(--mute);display:block;margin-top:2px}
 .chev{color:var(--rule);font-family:var(--mono);font-size:15px;flex:0 0 auto}
-.seen-btn{display:block;width:100%;margin:-4px 0 10px;padding:8px;background:#2A1E1C;
+.seen-btn{display:block;width:100%;margin:-4px 0 10px;padding:8px;background:var(--alert-bg);
   border:1px solid var(--oxide);border-radius:3px;color:var(--oxide);font-family:var(--mono);
   font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 
@@ -163,7 +199,7 @@ body.locked{overflow:hidden}
 .seg button{flex:1;padding:9px 4px;background:var(--panel);border:1px solid var(--rule);
   border-radius:3px;color:var(--mute);font-family:var(--mono);font-size:11.5px;
   letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:.15s}
-.seg button[aria-pressed="true"]{color:var(--ink);background:var(--brass);
+.seg button[aria-pressed="true"]{color:var(--on-accent);background:var(--brass);
   border-color:var(--brass);font-weight:600}
 .seg.pat button[aria-pressed="true"]{background:var(--patina);border-color:var(--patina)}
 label.fld{display:block;margin-bottom:10px}
@@ -222,7 +258,7 @@ input[type=text],textarea{width:100%;padding:11px 12px;background:var(--ink);
 textarea{min-height:78px;line-height:1.5}
 input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:transparent}
 .submit{width:100%;padding:13px;margin-top:4px;background:var(--brass);border:0;border-radius:3px;
-  color:#15181C;font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.12em;
+  color:var(--on-accent);font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.12em;
   text-transform:uppercase;cursor:pointer}
 .msg{margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--oxide)}
 .msg.ok{color:var(--patina)}
@@ -239,18 +275,18 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
   border-radius:3px;color:var(--mute);font-family:var(--mono);font-size:11px;
   letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-align:center}
 .ghost:hover,.ghost:focus-visible{color:var(--brass);border-color:var(--brass-lo)}
-.ghost.brass{color:var(--ink);background:var(--brass);border-color:var(--brass);font-weight:600}
+.ghost.brass{color:var(--on-accent);background:var(--brass);border-color:var(--brass);font-weight:600}
 .ghost.oxide{color:var(--oxide);border-color:var(--oxide)}
 .ghost.oxide:hover,.ghost.oxide:focus-visible{background:#2A1E1C;color:var(--oxide)}
 
 /* install */
 .install{margin-top:26px;display:flex;gap:12px;align-items:center;padding:14px;
-  border:1px solid var(--brass-lo);border-radius:4px;background:#1D1B15}
+  border:1px solid var(--brass-lo);border-radius:4px;background:var(--accent-bg)}
 .install p{flex:1;font-size:12.5px;line-height:1.5}
 .install p small{display:block;color:var(--mute);font-size:11px;margin-top:3px}
 
 /* edit sheet */
-.scrim{position:fixed;inset:0;background:rgba(8,9,11,.72);z-index:40;
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:40;
   display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:620px;max-height:92vh;overflow-y:auto;background:var(--plate);
   border:1px solid var(--rule);border-bottom:0;border-radius:8px 8px 0 0;
@@ -299,7 +335,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
   border:1px solid var(--rule);border-left:3px solid var(--rule);border-radius:3px;
   cursor:pointer;width:100%;text-align:left;display:block;color:inherit;font:inherit}
 .mark:hover,.mark:focus-visible{border-color:var(--brass-lo)}
-.mark.fresh{border-color:var(--brass);border-left-color:var(--brass);background:#1D1B15}
+.mark.fresh{border-color:var(--brass);border-left-color:var(--brass);background:var(--accent-bg)}
 .mark .eyebrow{display:block;margin-bottom:7px}
 .mark .big{font-family:var(--mono);font-size:21px;font-weight:500;letter-spacing:-.01em;
   font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -317,9 +353,20 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .hist .d.up{color:var(--patina)}
 .hist .d.down{color:var(--oxide)}
 .hist .d.flat{color:var(--mute)}
+.note-card{display:block;width:100%;text-align:left;margin-top:26px;padding:16px 2px 0;
+  background:none;border:0;border-top:1px solid var(--rule);color:inherit;font:inherit;
+  cursor:pointer}
+.note-card q{display:block;font-family:var(--sans);font-size:14px;line-height:1.55;
+  color:var(--bone);quotes:'\201C' '\201D'}
+.note-card p{display:block;font-family:var(--sans);font-size:14px;line-height:1.55;
+  color:var(--bone)}
+.note-card cite{display:block;font-family:var(--mono);font-size:10.5px;font-style:normal;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:8px}
+.note-card:hover q,.note-card:focus-visible q,
+.note-card:hover p,.note-card:focus-visible p{color:var(--brass)}
 .empty{padding:26px 18px;text-align:center;color:var(--mute);font-size:13.5px;line-height:1.55}
 .empty button{margin-top:14px;padding:10px 18px;background:var(--brass);border:0;border-radius:3px;
-  color:#15181C;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.1em;
+  color:var(--on-accent);font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.1em;
   text-transform:uppercase;cursor:pointer}
 .notes{font-size:12px;line-height:1.7;color:var(--mute)}
 .notes p+p{margin-top:9px}
@@ -336,7 +383,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
   <header class="masthead">
     <div class="mark">
-      <h1>Assay</h1>
+      <h1>HODL<span class="ap">’</span>D</h1>
       <div class="rule-brass"></div>
     </div>
     <div class="tools">
@@ -380,10 +427,12 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
   <section class="mark hidden" id="markCard"></section>
 
+  <button class="note-card hidden" id="noteCard" type="button"></button>
+
   <div id="ledger"></div>
 
 <section class="install hidden" id="installBar">
-    <p id="installText">Install Assay to your home screen.<small>It then opens full screen, works without a signal, and its storage stops being cleared automatically.</small></p>
+    <p id="installText">Install HODL’D to your home screen.<small>It then opens full screen, works without a signal, and its storage stops being cleared automatically.</small></p>
     <button class="ghost brass hidden" id="installBtn" style="flex:0 0 auto;min-width:0">Install</button>
     <button class="icon-btn" id="installX" aria-label="Dismiss">×</button>
   </section>
@@ -409,6 +458,12 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
           <div class="row-label">Add a holding</div>
           <div class="row-sub">An amount, watched addresses, or a repeat buy</div>
         </div><span class="chev" aria-hidden="true">›</span>
+      </button>
+      <button class="row nav" type="button" data-go="look">
+        <div class="row-main">
+          <div class="row-label">Appearance</div>
+          <div class="row-sub" id="lookSummary">Dark</div>
+        </div><span class="chev" aria-hidden="true">\u203A</span>
       </button>
       <button class="row nav" type="button" data-go="cur">
         <div class="row-main">
@@ -443,7 +498,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       <button class="row nav" type="button" data-go="about">
         <div class="row-main">
           <div class="row-label">How this works</div>
-          <div class="row-sub">What leaves this device, and what Assay cannot do</div>
+          <div class="row-sub">What leaves this device, and what HODL’D cannot do</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
     </div>
@@ -518,7 +573,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
           <input type="text" id="fCashRate" inputmode="decimal" placeholder="4.5">
         </label>
       </div>
-      <p class="conv">A date lets Assay show what buying Bitcoin instead would have done.
+      <p class="conv">A date lets HODL’D show what buying Bitcoin instead would have done.
         The rate is used to work out what the balance grew from, so the comparison is fair to
         the cash.</p>
     </div>
@@ -526,14 +581,35 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <p class="msg" id="msg"></p>
     </div>
 
+    <div id="panelLook" class="hidden">
+      <p class="notes" style="margin-bottom:14px">Dark is brass on ink. Light is burnt orange
+        on warm white \u2014 a deeper orange than Bitcoin’s, because the bright one reads at
+        2.3:1 on white and fails legibility outright.</p>
+      <div class="seg pat" id="themeSeg" style="margin-bottom:16px">
+        <button data-theme="dark" aria-pressed="true">Dark</button>
+        <button data-theme="light" aria-pressed="false">Light</button>
+        <button data-theme="auto" aria-pressed="false">Auto</button>
+      </div>
+      <p class="notes" style="margin-bottom:18px">Auto follows whatever your phone is set to,
+        and switches with it.</p>
+
+      <p class="notes" style="margin-bottom:12px"><b>Notes from the record.</b> A line at the foot
+        of the ledger \u2014 a short quotation or a milestone, dated. One a day, the same all day;
+        tap it for the next.</p>
+      <div class="seg pat" id="notesSeg">
+        <button data-notes="true" aria-pressed="true">Show them</button>
+        <button data-notes="false" aria-pressed="false">Hide them</button>
+      </div>
+    </div>
+
     <div id="panelCur" class="hidden">
-      <p class="notes" style="margin-bottom:14px">What Assay counts in. Gold, silver, sats and
+      <p class="notes" style="margin-bottom:14px">What HODL’D counts in. Gold, silver, sats and
         months are all worked out from this, and it is the default for new holdings.</p>
       <div id="curList"></div>
     </div>
 
     <div id="panelStack" class="hidden">
-      <p class="notes" style="margin-bottom:16px">On the 21st of each month Assay writes down how
+      <p class="notes" style="margin-bottom:16px">On the 21st of each month HODL’D writes down how
         many sats you hold, then shows the difference from the month before. It counts
         <b>sats, not value</b> \u2014 whether you stacked is a separate question from what the
         price did, and the top of the ledger already answers the second one.</p>
@@ -559,7 +635,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
       <div id="stackList"></div>
       <div class="settle" style="margin-top:16px">
-        <p>If the figure Assay started from is wrong \u2014 it only knows what the ledger said
+        <p>If the figure HODL’D started from is wrong \u2014 it only knows what the ledger said
           when it first ran \u2014 correct it here.</p>
         <label class="fld" style="margin-bottom:10px"><span id="baseLabel">Sats held</span>
           <input type="text" id="baseAmt" inputmode="numeric" placeholder="9383697">
@@ -575,7 +651,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     </div>
 
     <div id="panelSpend" class="hidden">
-      <p class="notes" style="margin-bottom:16px">What you spend in a typical month. Assay divides
+      <p class="notes" style="margin-bottom:16px">What you spend in a typical month. HODL’D divides
         what you hold by it, so the total can read <b>7.4 months</b> instead of a cash figure.
         It stays on this device like everything else, and is used for nothing else.</p>
       <label class="fld"><span>A typical month costs</span>
@@ -733,7 +809,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v34';
+const SHELL_TAG = 'v35';
 const KEY = 'assay:v1';
 const store = (() => {
   try{
@@ -775,7 +851,7 @@ async function askPersist(){
    STATE
    ===================================================================== */
 let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null,
-  satsLead:false, target:null, holdings:[], masked:false,
+  satsLead:false, target:null, theme:'dark', notes:true, holdings:[], masked:false,
   prices:null, changes:{}, history:{}, installDismissed:false };
 const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', months:'' };
 const CUR_NAME = { gbp:'Pound sterling', usd:'US dollar', eur:'Euro', aud:'Australian dollar' };
@@ -826,6 +902,8 @@ function migrate(s){
   if(!s.history) s.history = {};
   if(!s.changes) s.changes = {};
   if(!s.stack || !Array.isArray(s.stack.marks)) s.stack = { marks:[] };
+  if(['dark','light','auto'].indexOf(s.theme) < 0) s.theme = 'dark';
+  if(typeof s.notes !== 'boolean') s.notes = true;
   if(!s.period) s.period = '24h';
   if(s.gold && !s.unit) s.unit = 'xau';   /* v4 had a gold on/off flag */
   /* A unit could once leak into the currency slot; put it back where it goes. */
@@ -1692,6 +1770,8 @@ function render(){
   renderStackLine(lead, fiatText, unitText);
   renderUnits(cur);
   $('#curSummary').textContent = state.cur.toUpperCase();
+  $('#lookSummary').textContent = (state.notes ? '' : 'Notes off \u00b7 ') + (state.theme === 'auto'
+    ? 'Auto \u00b7 currently '+resolvedTheme() : state.theme === 'light' ? 'Light' : 'Dark');
   const sd = stackDelta();
   const r = stackRate();
   $('#stackSummary').textContent = r
@@ -1770,6 +1850,7 @@ function render(){
   if($('#periodBtn')) $('#periodBtn').onclick = cyclePeriod;
 
   renderMark();
+  renderNote();
 
   const estB = estimatedIn('BTC'), estM = estimatedIn('XMR');
   const note = $('#estNote');
@@ -2238,7 +2319,7 @@ function renderOpp(){
   if(!opp){
     el.innerHTML = draft.since
       ? 'No Bitcoin price for '+dateText(draft.since)+' yet \u2014 it is fetched on the next refresh.'
-      : 'Set a date and Assay will show what buying Bitcoin instead would have done.';
+      : 'Set a date and HODL’D will show what buying Bitcoin instead would have done.';
     return;
   }
   const grew = (draft.rate && draft.since)
@@ -2280,7 +2361,7 @@ $('#eSave').onclick = async () => {
         $('#eAddrNew').value = '';
         return eMsg('That looks like a seed phrase or private key. Nothing was saved. Clear your clipboard.');
       }
-      if(isExtendedPub(raw)) return eMsg('That is an extended public key. Assay cannot derive addresses from one, and storing it would expose every address in that wallet. Paste individual addresses instead.');
+      if(isExtendedPub(raw)) return eMsg('That is an extended public key. HODL’D cannot derive addresses from one, and storing it would expose every address in that wallet. Paste individual addresses instead.');
       const parsed = parseAddresses(raw);
       if(parsed.bad.length) return eMsg('Not a Bitcoin address: '+parsed.bad[0]+(parsed.bad.length>1 ? ' (and '+(parsed.bad.length-1)+' more)' : ''));
       const here = new Set(draft.addresses.map(x => x.a));
@@ -2464,7 +2545,7 @@ $('#addBtn').onclick = async () => {
       $('#fAddr').value = '';
       return msg('That looks like a seed phrase or private key. This app only takes public addresses \u2014 nothing was saved. Clear your clipboard.');
     }
-    if(isExtendedPub(raw)) return msg('That is an extended public key. Assay cannot derive addresses from one, and storing it would expose every address in that wallet, past and future. Paste individual addresses instead.');
+    if(isExtendedPub(raw)) return msg('That is an extended public key. HODL’D cannot derive addresses from one, and storing it would expose every address in that wallet, past and future. Paste individual addresses instead.');
     const parsed = parseAddresses(raw);
     if(!parsed.ok.length && !parsed.bad.length) return msg('Paste at least one address, starting bc1, 1 or 3.');
     if(parsed.bad.length) return msg('Not a Bitcoin address: '+parsed.bad[0]+(parsed.bad.length>1 ? ' (and '+(parsed.bad.length-1)+' more)' : ''));
@@ -2591,16 +2672,16 @@ $('#persistBtn').onclick = async () => {
   renderWhere();
   keepMsg(got
     ? 'Done \u2014 this browser will no longer clear your ledger to reclaim space.'
-    : 'The browser said no. On iOS, add Assay to your home screen and try again; that usually settles it. A backup file is the sure fix.', got);
+    : 'The browser said no. On iOS, add HODL’D to your home screen and try again; that usually settles it. A backup file is the sure fix.', got);
 };
 
 $('#exportBtn').onclick = () => {
-  const payload = { app:'assay', version:4, savedAt:new Date().toISOString(),
+  const payload = { app:'hodld', version:4, savedAt:new Date().toISOString(),
     cur:state.cur, holdings:state.holdings };
   const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'assay-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  a.download = 'hodld-backup-'+new Date().toISOString().slice(0,10)+'.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   keepMsg('Backup saved. It holds your amounts and watched addresses \u2014 no keys.', true);
@@ -2612,7 +2693,7 @@ $('#importFile').onchange = async e => {
   if(!file) return;
   try{
     let d = JSON.parse(await file.text());
-    if(d.app !== 'assay' || !Array.isArray(d.holdings)) throw new Error('shape');
+    if((d.app !== 'hodld' && d.app !== 'assay') || !Array.isArray(d.holdings)) throw new Error('shape');
     d = migrate(d);
     if(state.holdings.length && !confirm('Replace the '+state.holdings.length+' holding(s) on this device with the '+d.holdings.length+' in the backup?')) return;
     state.holdings = d.holdings;
@@ -2621,7 +2702,7 @@ $('#importFile').onchange = async e => {
     keepMsg('Restored '+d.holdings.length+' holding(s).', true);
     refresh();
   }catch(err){
-    keepMsg('That file is not an Assay backup. Nothing was changed.');
+    keepMsg('That file is not an HODL’D backup. Nothing was changed.');
   }finally{ e.target.value = ''; }
 };
 
@@ -2643,7 +2724,7 @@ function showInstallBar(){
     $('#installBtn').classList.remove('hidden');
     $('#installBar').classList.remove('hidden');
   }else if(isIOS && location.protocol === 'https:'){
-    $('#installText').innerHTML = 'Add Assay to your home screen.<small>Tap Share, then \u201CAdd to Home Screen\u201D. It then opens full screen, works without a signal, and iOS stops clearing its storage.</small>';
+    $('#installText').innerHTML = 'Add HODL’D to your home screen.<small>Tap Share, then \u201CAdd to Home Screen\u201D. It then opens full screen, works without a signal, and iOS stops clearing its storage.</small>';
     $('#installBar').classList.remove('hidden');
   }
 }
@@ -2679,11 +2760,103 @@ addEventListener('appinstalled', async () => {
 });
 
 /* =====================================================================
+   NOTES FROM THE RECORD
+   Short quotations, each from a different document, and milestones in
+   plain description. Dated, so they read as history rather than slogans.
+   ===================================================================== */
+const NOTES = [
+  { q:'Chancellor on brink of second bailout for banks',
+    by:'The Times, written into the genesis block', when:'3 Jan 2009' },
+  { q:'A purely peer-to-peer version of electronic cash',
+    by:'Satoshi Nakamoto, the white paper', when:'31 Oct 2008' },
+  { q:'Running bitcoin',
+    by:'Hal Finney', when:'11 Jan 2009' },
+  { q:'The root problem with conventional currency is all the trust required',
+    by:'Satoshi Nakamoto, P2P Foundation', when:'11 Feb 2009' },
+  { q:'Lost coins only make everyone else\u2019s coins worth slightly more',
+    by:'Satoshi Nakamoto, bitcointalk', when:'21 Jun 2010' },
+  { q:'It might make sense just to get some in case it catches on',
+    by:'Satoshi Nakamoto, to Hal Finney', when:'Jan 2009' },
+  { q:'Privacy is necessary for an open society',
+    by:'Eric Hughes, A Cypherpunk\u2019s Manifesto', when:'9 Mar 1993' },
+  { q:'We are defending our privacy with cryptography',
+    by:'Eric Hughes, A Cypherpunk\u2019s Manifesto', when:'9 Mar 1993' },
+  { q:'Not your keys, not your coins',
+    by:'Andreas M. Antonopoulos', when:'a hard lesson, repeatedly learned' },
+  { q:'Vires in numeris',
+    by:'Strength in numbers \u2014 the motto', when:'author unknown' },
+
+  { t:'The genesis block mined. Fifty bitcoin, unspendable by design, still sitting there.',
+    by:'Block 0', when:'3 Jan 2009' },
+  { t:'Ten thousand bitcoin for two pizzas. The first thing bought with it.',
+    by:'Laszlo Hanyecz, Jacksonville', when:'22 May 2010' },
+  { t:'The first halving. The reward fell from fifty to twenty-five, exactly on schedule.',
+    by:'Block 210,000', when:'28 Nov 2012' },
+  { t:'Satoshi\u2019s last known message, then nothing. The project carried on without him.',
+    by:'bitcointalk', when:'12 Dec 2010' },
+  { t:'Twenty-one million. No committee can vote to make it twenty-two.',
+    by:'The supply schedule', when:'fixed at the start' },
+  { t:'Every ten minutes, whatever is happening in the world, another block.',
+    by:'Since 2009', when:'uninterrupted' },
+  { t:'A seed phrase is twelve words you can carry across any border, in your head.',
+    by:'Why self-custody matters', when:'' },
+  { t:'Difficulty adjusts every 2,016 blocks, so the pace holds however much power arrives.',
+    by:'The retarget', when:'roughly fortnightly' }
+];
+
+/* One a day, the same all day, so it reads as something placed rather
+   than something shuffling. */
+let noteSkip = 0;
+function noteOfDay(){
+  const d = todayISO();
+  let h = 0;
+  for(let i = 0; i < d.length; i++) h = (h*31 + d.charCodeAt(i)) >>> 0;
+  return NOTES[(h + noteSkip) % NOTES.length];
+}
+
+function renderNote(){
+  const el = $('#noteCard');
+  if(!state.notes){ el.className = 'note-card hidden'; el.innerHTML = ''; return; }
+  const note = noteOfDay();
+  const body = note.q
+    ? '<q>'+escapeHtml(note.q)+'</q>'
+    : '<p>'+escapeHtml(note.t)+'</p>';
+  el.className = 'note-card';
+  el.innerHTML = body + '<cite>'+escapeHtml(note.by)+
+    (note.when ? ' \u00b7 '+escapeHtml(note.when) : '')+'</cite>';
+  el.onclick = () => { noteSkip++; renderNote(); };
+}
+
+/* =====================================================================
+   THEME
+   ===================================================================== */
+const THEMES = ['dark','light','auto'];
+const resolvedTheme = () => state.theme === 'auto'
+  ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+  : state.theme;
+
+function applyTheme(){
+  const t = resolvedTheme();
+  document.documentElement.dataset.theme = t;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', t === 'light' ? '#F7F4EE' : '#131519');
+  document.querySelectorAll('#themeSeg button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme)));
+  document.querySelectorAll('#notesSeg button').forEach(b =>
+    b.setAttribute('aria-pressed', String((b.dataset.notes === 'true') === !!state.notes)));
+}
+try{
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if(state.theme === 'auto') applyTheme();
+  });
+}catch(e){}
+
+/* =====================================================================
    SCREENS
    A simple stack. Every level also pushes a history entry, so Android's
    back gesture steps back through screens instead of leaving the app.
    ===================================================================== */
-const TITLES = { settings:'Settings', add:'Add a holding', cur:'Currency',
+const TITLES = { settings:'Settings', add:'Add a holding', look:'Appearance', cur:'Currency',
   stack:'Your stack', spend:'Living costs',
   data:'Your data', diag:'Diagnostics', about:'How this works' };
 const stack = [];
@@ -2698,7 +2871,7 @@ function paintScreen(){
   document.body.classList.toggle('locked', !!top);
 
   if(onScreen){
-    ['settings','add','cur','stack','spend','data','diag','about'].forEach(name =>
+    ['settings','add','look','cur','stack','spend','data','diag','about'].forEach(name =>
       $('#panel'+name.charAt(0).toUpperCase()+name.slice(1)).classList.toggle('hidden', name !== top));
     $('#screenTitle').textContent = TITLES[top] || '';
     $('#screen').scrollTop = 0;
@@ -2769,7 +2942,7 @@ async function runDiagnostics(){
 
   try{
     const keys = await caches.keys();
-    const mine = keys.filter(k => k.indexOf('assay') === 0);
+    const mine = keys.filter(k => k.indexOf('hodld') === 0 || k.indexOf('assay') === 0);
     let shellCached = false;
     for(const k of mine){
       const c = await caches.open(k);
@@ -2951,6 +3124,21 @@ async function cyclePeriod(){
   }
 }
 
+document.querySelectorAll('#notesSeg button').forEach(b => b.onclick = async () => {
+  state.notes = b.dataset.notes === 'true';
+  document.querySelectorAll('#notesSeg button').forEach(x =>
+    x.setAttribute('aria-pressed', String((x.dataset.notes === 'true') === state.notes)));
+  await save();
+  render();
+});
+
+document.querySelectorAll('#themeSeg button').forEach(b => b.onclick = async () => {
+  state.theme = b.dataset.theme;
+  applyTheme();
+  await save();
+  render();
+});
+
 document.querySelectorAll('#leadSeg button').forEach(b => b.onclick = async () => {
   state.satsLead = b.dataset.lead === 'true';
   await save();
@@ -3037,6 +3225,7 @@ if('serviceWorker' in navigator && location.protocol === 'https:'){
   if(saved && Array.isArray(saved.holdings)) state = Object.assign(state, saved);
   deriveSats();     /* prices are restored from disk before any fetch */
   deriveMonths();
+  applyTheme();
   buildCurrencyControls();
   syncForm();
   render();                 /* saved figures paint before any network call */

@@ -1,4 +1,4 @@
-# Assay
+# HODL’D
 
 A watch-only tally of the Bitcoin and Monero you hold across every wallet.
 Type in the amounts you know, paste in Bitcoin addresses you want watched, and
@@ -159,9 +159,29 @@ the app will not guess at it.
 In gold or silver the change figure is the move **against that metal** — a day
 where Bitcoin rose 5% in sterling while gold rose 3.5% shows as 1.5%.
 
+## Appearance
+
+Two themes, in Settings → Appearance: **Dark** (brass on ink) and **Light**
+(burnt orange on warm white), plus **Auto**, which follows the phone and
+switches with it. The theme is written to the document before first paint, so
+there is no flash of the wrong one on load.
+
+The light accent is `#B45309`, not Bitcoin orange. `#F7931A` on white is
+2.3:1 — it fails legibility outright. The chosen shade clears 4.5:1 as text
+and takes white on top as a fill. Every colour in both themes is checked
+against WCAG AA; the test that does it also caught the dark alert red sitting
+at 3.91:1, which is why it is now `#D4705A`.
+
+## Notes from the record
+
+A line at the foot of the ledger: a short dated quotation, or a milestone in
+plain description — the genesis block, the pizza, the first halving. One a
+day, the same all day, so it reads as something placed rather than something
+shuffling. Tap for the next. Turn them off in Appearance.
+
 ## The monthly mark
 
-On the 21st of each month Assay writes down how many sats you hold, and the
+On the 21st of each month HODL’D writes down how many sats you hold, and the
 card above the ledger shows the difference from the month before. It counts
 **sats, not value** — whether you stacked is a separate question from what the
 price did, and the top of the plate already answers the second one.
