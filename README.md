@@ -5,6 +5,10 @@ wallet, drawer and account. Type in the amounts you know and see one total. It
 cannot generate a seed, hold a key, or sign anything — and it never asks the
 chain, or anyone else, what you hold.
 
+There is a plain-language guide at [`guide.html`](guide.html), served
+alongside the app — what it is, how to use it, and what it never sends
+anywhere. Settings → How this works links to it.
+
 ## Layout
 
 The main screen is the ledger and nothing else. The gear opens Settings, which

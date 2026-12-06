@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HODL’D — what it is and how to use it</title>
+<meta name="description" content="A private tally of the Bitcoin, Monero, metal and cash you hold. What it does, how to use it, and what it never sends anywhere.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' data:;base-uri 'none';form-action 'none';object-src 'none'">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --ink:#131519; --panel:#191D23; --rule:#2E353D;
+  --brass:#C8A75E; --patina:#79A697; --oxide:#D4705A;
+  --bone:#EAE6DC; --mute:#8A9199; --on-accent:#15181C;
+  --accent-bg:#1D1B15;
+  color-scheme:dark;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --mono:ui-monospace,'SF Mono','Roboto Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --ink:#F7F4EE; --panel:#FFFFFF; --rule:#E2DCD2;
+  --brass:#B45309; --patina:#1F6F5C; --oxide:#B3391F;
+  --bone:#1A1D21; --mute:#6B6256; --on-accent:#FFFFFF;
+  --accent-bg:#FFF6EA;
+}
+@media (prefers-color-scheme: dark){
+  html[data-theme="light"]{
+    color-scheme:dark;
+    --ink:#131519; --panel:#191D23; --rule:#2E353D;
+    --brass:#C8A75E; --patina:#79A697; --oxide:#D4705A;
+    --bone:#EAE6DC; --mute:#8A9199; --on-accent:#15181C;
+    --accent-bg:#1D1B15;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--bone);font-family:var(--sans);
+  font-size:15.5px;line-height:1.62;-webkit-text-size-adjust:100%}
+.wrap{max-width:660px;margin:0 auto;padding:40px 22px 72px}
+h1{font-family:var(--mono);font-size:30px;letter-spacing:.14em;margin:0 0 6px;
+  color:var(--brass);font-weight:600}
+.tag{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--mute);margin:0 0 26px}
+h2{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--mute);margin:40px 0 12px;padding-bottom:7px;border-bottom:1px solid var(--rule)}
+h3{font-size:15.5px;margin:22px 0 4px;color:var(--bone)}
+p{margin:0 0 12px}
+.lede{font-size:17px;line-height:1.55}
+a{color:var(--brass)}
+.cta{display:inline-block;margin:6px 10px 10px 0;padding:12px 22px;background:var(--brass);
+  color:var(--on-accent);text-decoration:none;border-radius:3px;font-family:var(--mono);
+  font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.cta.ghost{background:none;color:var(--brass);border:1px solid var(--rule)}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:4px;
+  padding:16px 18px;margin:0 0 12px}
+.card.lit{border-left:3px solid var(--brass)}
+.card.calm{border-left:3px solid var(--patina)}
+.card.warn{border-left:3px solid var(--oxide)}
+.card h3{margin-top:0}
+.card p:last-child{margin-bottom:0}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin-bottom:7px}
+code{font-family:var(--mono);font-size:13px;background:var(--accent-bg);
+  padding:1px 5px;border-radius:3px}
+table{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--mute);font-weight:500}
+.foot{margin-top:46px;padding-top:16px;border-top:1px solid var(--rule);
+  font-size:13px;color:var(--mute)}
+.foot a{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>HODL’D</h1>
+  <p class="tag">What you hold · nothing more</p>
+
+  <p class="lede">A private tally of the Bitcoin, Monero, metal and cash you hold,
+  across every wallet, drawer and account. You type what you have; it does the
+  totalling, the pricing and the arithmetic, and tells nobody.</p>
+
+  <p><a class="cta" href="./index.html">Open the app</a>
+     <a class="cta ghost" href="https://github.com/CallumVibes/Assay">Read the source</a></p>
+
+  <h2>What it is</h2>
+
+  <div class="card lit">
+    <h3>One figure, from scattered places</h3>
+    <p>Coins on an exchange, coins on a steel plate, a phone wallet, a bag of
+    silver, cash in an account. HODL’D adds them into one number and shows how
+    that number moves.</p>
+  </div>
+  <div class="card calm">
+    <h3>Priced in whatever you think in</h3>
+    <p>Pounds, dollars, euros, Australian dollars — or sats, gold, silver, or
+    months of your own living costs. The same holdings, read a different way.</p>
+  </div>
+  <div class="card warn">
+    <h3>It cannot touch your money</h3>
+    <p>No seed, no key, no signing, no sending. It has no idea who you are and
+    no way to move anything. If it vanished tomorrow your coins would be
+    exactly where you left them.</p>
+  </div>
+
+  <h2>What leaves your phone</h2>
+
+  <p>One request, to CoinGecko, for the price of Bitcoin and Monero. That
+  request is identical for every person using this app and carries nothing of
+  yours: no amount, no label, no address, no total.</p>
+
+  <p>There is no account, no server and no sync. Everything you type stays in
+  this browser’s storage on this device. The page is held to a content policy
+  that lets it reach the price API and nothing else — so even a flaw in the
+  app would have nowhere to send anything.</p>
+
+  <p><strong>Addresses are not watched.</strong> An earlier version could read
+  balances off the chain, which meant handing your addresses to whoever reads
+  it. That was removed rather than explained away. Every figure here is one
+  you typed.</p>
+
+  <h2>Using it</h2>
+
+  <h3>1 · Add what you hold</h3>
+  <p>Gear icon → <em>Add a holding</em>. Pick what kind it is:</p>
+  <table>
+    <tr><th>Kind</th><th>What to enter</th></tr>
+    <tr><td><strong>Bitcoin / Monero</strong></td>
+        <td>An amount, in sats, BTC/XMR, or a currency — it converts as you type. Label it for the place it lives: “steel plate”, “phone”, “exchange”.</td></tr>
+    <tr><td><strong>Metal</strong></td>
+        <td>Gold or silver, by weight: troy ounces, grams or kilos. The price is looked up, so the row moves on its own.</td></tr>
+    <tr><td><strong>Cash</strong></td>
+        <td>A balance, optionally with a date and interest rate.</td></tr>
+    <tr><td><strong>Repeat buy</strong></td>
+        <td>An amount and a frequency. It estimates what you’ve accumulated from real daily prices, and is tagged <code>est.</code> until you correct it.</td></tr>
+  </table>
+
+  <h3>2 · Read it how you like</h3>
+  <p>The unit row under the total switches what everything is priced in. Sats
+  for stacking, gold for a long memory, <strong>months</strong> if you set your
+  living costs — which answers the only question that really matters: how long
+  could I stop working.</p>
+
+  <h3>3 · Keep it honest</h3>
+  <p>Tap any row to correct it, add to it, or remove it. A repeat buy is a
+  guess between corrections — whenever you check the real balance, type it in
+  and the estimate restarts from there.</p>
+
+  <h3>4 · Back it up</h3>
+  <p>Nothing here exists anywhere else, so a cleared browser is a lost ledger.
+  Settings → <em>Your data</em> → <em>Save a backup</em> writes an encrypted
+  file; lose the passphrase and the file is gone with it, which is the point.</p>
+
+  <h3>5 · Install it</h3>
+  <p>Add it to your home screen and it runs full screen and offline, with the
+  last prices it saw. In Chrome: menu → <em>Install app</em>. On iOS: Share →
+  <em>Add to Home Screen</em>.</p>
+
+  <h2>The monthly mark</h2>
+
+  <p>On the 21st of each month HODL’D records how many sats are on the ledger,
+  and from then on tells you what changed since the last mark. It counts
+  <strong>sats, not value</strong> — whether you stacked is a separate question
+  from what the price did, and conflating the two is how people talk themselves
+  out of buying.</p>
+
+  <p>The first mark is a baseline with nothing to compare against. If you know
+  what you held that day, correct it in Settings → Your stack.</p>
+
+  <h2>How it works underneath</h2>
+
+  <ul>
+    <li><strong>One file.</strong> The whole app is a single HTML file with no
+    framework, no build step and no dependencies.</li>
+    <li><strong>One storage key.</strong> Everything lives under one key in
+    <code>localStorage</code>, on this device. A test searches cookies, caches,
+    the URL and every other store for a known label and fails if it appears
+    anywhere else.</li>
+    <li><strong>Offline by default.</strong> A service worker caches the app
+    itself. Prices never come from the cache — offline, the last figures are
+    shown and marked stale rather than passed off as current.</li>
+    <li><strong>Checked before every push.</strong> 190 assertions run in a real
+    browser: what leaves the device, what the policy blocks, contrast in both
+    themes, tap targets, corrupt and legacy saved states, and that erasing
+    really erases.</li>
+  </ul>
+
+  <h2>What it will not do</h2>
+
+  <ul>
+    <li>Tell you what to buy, or when.</li>
+    <li>Watch addresses, derive from an xpub, or read anything off a chain.</li>
+    <li>Ask for a seed phrase or a private key. No honest app ever will —
+    if something does, close it.</li>
+    <li>Follow you. There is no analytics, no account and no telemetry of any
+    kind.</li>
+  </ul>
+
+  <p style="margin-top:28px"><a class="cta" href="./index.html">Open the app</a></p>
+
+  <p class="foot">HODL’D is free and open source — read or fork it at
+  <a href="https://github.com/CallumVibes/Assay">github.com/CallumVibes/Assay</a>.
+  Not financial advice; it only adds up what you tell it.</p>
+
+</div>
+</body>
+</html>

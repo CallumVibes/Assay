@@ -4,7 +4,7 @@
      When they fail, the app falls back to the figures it saved on device.
    Bump SHELL_VERSION whenever index.html changes to push the update out. */
 
-const SHELL_VERSION = 'hodld-shell-v45';
+const SHELL_VERSION = 'hodld-shell-v46';
 
 /* CORE must cache for offline to work at all. EXTRA is best-effort:
    one missing icon must not stop the worker installing, which would cost
@@ -14,6 +14,7 @@ const CORE = [
   './index.html'
 ];
 const EXTRA = [
+  './guide.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
