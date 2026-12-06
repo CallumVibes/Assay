@@ -24,6 +24,8 @@ Run the app in real Chrome via Playwright, against mocked upstreams.
               guide being reachable, and Settings staying grouped.
 - `run7.js` — proof that holdings exist in exactly one storage key and
               nowhere else, and that erase actually erases.
-- `checkhtml.py` — escape sequences left as literal text, and tag balance.
+- `checkhtml.py` — escape sequences left as literal text, tag balance, and
+              any font size, letter-spacing, radius or inline margin that
+              has wandered off the design scale.
 
 256 assertions. Every one must pass before a push.

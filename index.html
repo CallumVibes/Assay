@@ -47,6 +47,14 @@ try{
   --oxide:#D4705A; --bone:#EAE6DC; --mute:#8A9199;
   color-scheme:dark;
   --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  /* One scale, used everywhere. Eighteen font sizes, six corner radii and
+     thirteen letter-spacings had accumulated, each chosen on its own and
+     none of them wrong on its own either. These are the only values. */
+  --t1:9.5px; --t2:11px; --t3:12px; --t4:13px; --t5:14.5px; --t6:17px; --t7:21px;
+  --ls1:.06em; --ls2:.12em; --ls3:.18em; --ls-brand:.34em; --ls-tight:-.02em;
+  --sp1:4px; --sp2:6px; --sp3:10px; --sp4:12px; --sp5:16px; --sp6:20px;
+  --r:3px;
+
   --mono:ui-monospace,'SF Mono','Roboto Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;
 }
 /* Light. Bitcoin orange reads at 2.3:1 on white, so the accent is a
@@ -72,29 +80,29 @@ html[data-theme="light"]{
 html{-webkit-text-size-adjust:100%;background:var(--ink)}
 body{
   background:var(--ink);color:var(--bone);font-family:var(--sans);
-  font-size:16px;line-height:1.45;min-height:100vh;
+  font-size:var(--t6);line-height:1.45;min-height:100vh;
   padding:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom));
   -webkit-tap-highlight-color:transparent;
 }
 body.locked{overflow:hidden}
-.wrap{max-width:620px;margin:0 auto;padding:0 18px}
+.wrap{max-width:620px;margin:0 auto;padding:0 var(--sp5)}
 
 /* header */
-.masthead{padding:28px 0 18px;display:flex;align-items:flex-start;gap:14px}
+.masthead{padding:28px 0 var(--sp5);display:flex;align-items:flex-start;gap:var(--sp5)}
 .mark{flex:1;min-width:0}
-.mark h1{font-size:22px;font-weight:700;letter-spacing:.34em;text-transform:uppercase}
-.mark h1 .ap{letter-spacing:.06em;margin-left:-.14em;opacity:.65}
+.mark h1{font-size:var(--t7);font-weight:700;letter-spacing:var(--ls-brand);text-transform:uppercase}
+.mark h1 .ap{letter-spacing:var(--ls1);margin-left:-.14em;opacity:.65}
 .mark .rule-brass{height:2px;margin:9px 0;opacity:.75;
   background:linear-gradient(90deg,var(--brass-lo),var(--brass) 22%,var(--brass-lo) 60%,transparent)}
-.mark p{font-size:12.5px;color:var(--mute)}
-.tools{display:flex;gap:8px;padding-top:2px}
+.mark p{font-size:var(--t4);color:var(--mute)}
+.tools{display:flex;gap:var(--sp2);padding-top:2px}
 .icon-btn{width:40px;height:40px;flex:0 0 40px;background:var(--plate);
-  border:1px solid var(--rule);border-radius:3px;color:var(--mute);
-  font-family:var(--mono);font-size:15px;display:grid;place-items:center;
+  border:1px solid var(--rule);border-radius:var(--r);color:var(--mute);
+  font-family:var(--mono);font-size:var(--t5);display:grid;place-items:center;
   cursor:pointer;transition:color .15s,border-color .15s}
 .icon-btn:hover,.icon-btn:focus-visible{color:var(--brass);border-color:var(--brass-lo)}
 .icon-btn.brass{background:var(--brass);border-color:var(--brass);color:var(--on-accent);
-  font-size:20px;font-weight:600;line-height:1}
+  font-size:var(--t7);font-weight:600;line-height:1}
 .icon-btn.brass:hover,.icon-btn.brass:focus-visible{color:var(--on-accent);border-color:var(--brass)}
 
 /* screens */
@@ -102,54 +110,54 @@ body.locked{overflow:hidden}
   padding:env(safe-area-inset-top) 0 calc(56px + env(safe-area-inset-bottom));
   animation:slidein .2s cubic-bezier(.2,.7,.3,1)}
 @keyframes slidein{from{transform:translateX(14px);opacity:.3}to{transform:none;opacity:1}}
-.screen-head{display:flex;align-items:center;gap:12px;padding:22px 0 16px;
-  margin-bottom:14px;border-bottom:1px solid var(--rule)}
-.screen-head h2{font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;
+.screen-head{display:flex;align-items:center;gap:var(--sp4);padding:var(--sp6) 0 var(--sp5);
+  margin-bottom:var(--sp5);border-bottom:1px solid var(--rule)}
+.screen-head h2{font-size:var(--t3);font-weight:600;letter-spacing:var(--ls3);text-transform:uppercase;
   color:var(--bone)}
-#screenBack{font-size:24px;line-height:0.8;padding-bottom:4px}
+#screenBack{font-size:var(--t7);line-height:0.8;padding-bottom:var(--sp1)}
 .row.nav .row-label{font-weight:400}
-.row.nav .row-sub{font-family:var(--sans);font-size:12px;white-space:normal}
+.row.nav .row-sub{font-family:var(--sans);font-size:var(--t3);white-space:normal}
 .row[aria-pressed="true"]{border-color:var(--brass)}
 .row[aria-pressed="true"] .row-label::after{content:" ✓";color:var(--brass)}
-.toast{margin:0 0 16px;padding:11px 13px;border:1px solid var(--patina-lo);border-radius:3px;
-  background:#161E1B;color:var(--patina);font-size:12.5px;line-height:1.45;
+.toast{margin:0 0 16px;padding:var(--sp4) var(--sp4);border:1px solid var(--patina-lo);border-radius:var(--r);
+  background:#161E1B;color:var(--patina);font-size:var(--t4);line-height:1.45;
   animation:rise .2s ease}
 .icon-btn[aria-busy="true"] svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* plate */
 .plate{position:relative;background:var(--plate);border:1px solid var(--rule);
-  border-radius:4px;overflow:hidden;
+  border-radius:var(--r);overflow:hidden;
   box-shadow:var(--plate-shadow)}
 .plate::after{content:"";position:absolute;inset:0;pointer-events:none;
   background:repeating-linear-gradient(96deg,var(--grain) 0 1px,transparent 1px 4px)}
-.total{padding:22px 20px 18px}
-.eyebrow{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);
-  display:flex;justify-content:space-between;align-items:center;gap:10px}
-.cur-select{background:none;border:1px solid var(--rule);border-radius:3px;color:var(--brass);
-  font-family:var(--mono);font-size:11px;letter-spacing:.1em;padding:10px 8px;cursor:pointer;
+.total{padding:var(--sp6) var(--sp6) var(--sp5)}
+.eyebrow{font-size:var(--t2);letter-spacing:var(--ls3);text-transform:uppercase;color:var(--mute);
+  display:flex;justify-content:space-between;align-items:center;gap:var(--sp3)}
+.cur-select{background:none;border:1px solid var(--rule);border-radius:var(--r);color:var(--brass);
+  font-family:var(--mono);font-size:var(--t2);letter-spacing:var(--ls2);padding:var(--sp3) var(--sp2);cursor:pointer;
   min-height:40px}
 .fiat{font-family:var(--mono);font-weight:500;font-size:clamp(34px,10vw,46px);
-  line-height:1.05;letter-spacing:-.02em;margin:12px 0 2px;font-variant-numeric:tabular-nums;
+  line-height:1.05;letter-spacing:var(--ls-tight);margin:12px 0 2px;font-variant-numeric:tabular-nums;
   cursor:pointer;user-select:none;-webkit-user-select:none}
-.fiat:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:2px}
-.fiat-row{display:flex;align-items:flex-end;gap:16px}
+.fiat:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:var(--r)}
+.fiat-row{display:flex;align-items:flex-end;gap:var(--sp5)}
 .fiat-row .fiat{flex:1 1 auto;min-width:0;white-space:nowrap}
 /* Quiet, and always there: what you hold of the only 21 million there is,
    whatever the picker above is set to. */
 .supply{flex:0 0 auto;text-align:right;font-family:var(--mono);line-height:1.25;
-  padding-bottom:7px;color:var(--mute)}
-.supply b{display:block;font-size:13px;font-weight:500;color:var(--accent-dim);
+  padding-bottom:var(--sp2);color:var(--mute)}
+.supply b{display:block;font-size:var(--t4);font-weight:500;color:var(--accent-dim);
   font-variant-numeric:tabular-nums}
-.supply span{display:block;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase}
+.supply span{display:block;font-size:var(--t1);letter-spacing:var(--ls2);text-transform:uppercase}
 .eyebrow em{font-style:normal;color:var(--accent-dim);margin-left:6px}
 .fiat .sym{color:var(--brass);font-weight:400}
-.chg{font-family:var(--mono);font-size:12.5px;margin-top:7px;
-  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.chg{font-family:var(--mono);font-size:var(--t4);margin-top:var(--sp2);
+  display:flex;align-items:baseline;gap:var(--sp2);flex-wrap:wrap}
 .chg .dir{font-weight:500;font-variant-numeric:tabular-nums}
 .chg .abs{color:var(--mute);font-variant-numeric:tabular-nums}
-.chg .per{color:var(--mute);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
-  background:none;border:1px solid var(--rule);border-radius:2px;padding:2px 6px;
+.chg .per{color:var(--mute);font-size:var(--t2);letter-spacing:var(--ls2);text-transform:uppercase;
+  background:none;border:1px solid var(--rule);border-radius:var(--r);padding:var(--sp1) var(--sp2);
   font-family:var(--mono);cursor:pointer;transition:color .15s,border-color .15s;
   position:relative}
 /* A 17px-tall pill is a thumb-missing target. Grow the touch area without
@@ -157,8 +165,8 @@ body.locked{overflow:hidden}
 .chg .per::after{content:'';position:absolute;inset:-15px -12px}
 .chg .per:hover,.chg .per:focus-visible{color:var(--brass);border-color:var(--brass-lo)}
 .masked .chg .abs{filter:blur(7px)}
-.coinline{font-family:var(--mono);font-size:13.5px;color:var(--mute);
-  display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+.coinline{font-family:var(--mono);font-size:var(--t4);color:var(--mute);
+  display:flex;flex-wrap:wrap;gap:var(--sp2) var(--sp5);margin-top:var(--sp2)}
 .coinline b{font-weight:500}
 .coinline .b{color:var(--brass)}
 .coinline .m{color:var(--patina)}
@@ -167,19 +175,19 @@ body.locked{overflow:hidden}
 .split .sb{background:var(--brass)}
 .split .sm{background:var(--patina)}
 .split .sc{background:var(--mute)}
-.priceline{padding:9px 20px;font-family:var(--mono);font-size:11px;color:var(--mute);
-  border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.priceline{padding:var(--sp3) var(--sp6);font-family:var(--mono);font-size:var(--t2);color:var(--mute);
+  border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:var(--sp3);flex-wrap:wrap}
 .priceline .warn{color:var(--oxide)}
 
 /* groups */
 .group{margin-top:26px}
-.group-head{display:flex;align-items:baseline;gap:10px;padding-bottom:8px;
-  margin-bottom:10px;border-bottom:1px solid var(--rule);flex-wrap:nowrap}
-.group-head h2{font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase}
-.group-head .tot{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--mute);
+.group-head{display:flex;align-items:baseline;gap:var(--sp3);padding-bottom:var(--sp2);
+  margin-bottom:var(--sp3);border-bottom:1px solid var(--rule);flex-wrap:nowrap}
+.group-head h2{font-size:var(--t3);font-weight:600;letter-spacing:var(--ls3);text-transform:uppercase}
+.group-head .tot{margin-left:auto;font-family:var(--mono);font-size:var(--t4);color:var(--mute);
   font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   max-width:100%}
-.chip{font-family:var(--mono);font-size:11px;font-weight:500;
+.chip{font-family:var(--mono);font-size:var(--t2);font-weight:500;
   font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip.up,.chg.up .dir{color:var(--patina)}
 .chip.down,.chg.down .dir{color:var(--oxide)}
@@ -188,204 +196,212 @@ body.locked{overflow:hidden}
 .xmr h2{color:var(--patina)}
 .cash h2{color:var(--mute)}
 
-.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
-  padding:11px 14px;background:var(--panel);color:inherit;font:inherit;
-  border:1px solid var(--rule);border-radius:3px;
-  margin-bottom:6px;cursor:pointer;transition:border-color .15s}
+.row{display:flex;align-items:center;gap:var(--sp4);width:100%;text-align:left;
+  padding:var(--sp4) var(--sp5);background:var(--panel);color:inherit;font:inherit;
+  border:1px solid var(--rule);border-radius:var(--r);
+  margin-bottom:var(--sp2);cursor:pointer;transition:border-color .15s}
 /* The bar used to repeat on every row under a heading that already named
    the asset, so four of them said one thing four times. The heading keeps
    the colour; the rows underneath it go quiet. */
-.group-head h2{border-left:3px solid var(--rule);padding-left:9px;margin-left:-12px}
+.group-head h2{border-left:3px solid var(--rule);padding-left:var(--sp3);margin-left:-12px}
 .btc .group-head h2{border-left-color:var(--brass)}
 .xmr .group-head h2{border-left-color:var(--patina)}
 .cash .group-head h2{border-left-color:var(--mute)}
 .row:hover,.row:focus-visible{border-color:var(--brass-lo)}
 .row-main{flex:1;min-width:0}
-.row-label{font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:7px}
-.tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--mute);border:1px solid var(--rule);border-radius:2px;padding:1px 4px;flex:0 0 auto}
-.row-sub{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:3px;
+.row-label{font-size:var(--t5);font-weight:500;display:flex;align-items:center;gap:var(--sp2)}
+.tag{font-family:var(--mono);font-size:var(--t1);letter-spacing:var(--ls2);text-transform:uppercase;
+  color:var(--mute);border:1px solid var(--rule);border-radius:var(--r);padding:1px var(--sp1);flex:0 0 auto}
+.row-sub{font-family:var(--mono);font-size:var(--t2);color:var(--mute);margin-top:3px;
   overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .row-sub.alert{color:var(--oxide)}
 .row-amt{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;flex:0 0 auto}
-.row-amt .a{font-size:14.5px;font-weight:500;display:block;line-height:1.35}
-.row-amt .f{font-size:11.5px;color:var(--mute);display:block;line-height:1.35}
+.row-amt .a{font-size:var(--t5);font-weight:500;display:block;line-height:1.35}
+.row-amt .f{font-size:var(--t3);color:var(--mute);display:block;line-height:1.35}
 /* Label and amount share a baseline grid, so the column reads straight down
    whether a row carries a second line or not. */
 .row-main,.row-amt{display:flex;flex-direction:column;justify-content:center;min-height:38px}
 .row-label{line-height:1.35}
 .row-sub{line-height:1.35;margin-top:0}
-.chev{color:var(--mute);font-family:var(--mono);font-size:15px;flex:0 0 auto}
+.chev{color:var(--mute);font-family:var(--mono);font-size:var(--t5);flex:0 0 auto}
 /* One line a currency: fourteen two-line cards is a scroll for a choice
    you make once. */
-.cur-row{padding:10px 14px;margin-bottom:4px}
-.cur-row .row-label{font-family:var(--mono);font-size:13px;letter-spacing:.06em;gap:10px}
+.cur-row{padding:var(--sp3) var(--sp5);margin-bottom:var(--sp1)}
+.cur-row .row-label{font-family:var(--mono);font-size:var(--t4);letter-spacing:var(--ls1);gap:var(--sp3)}
 .cur-row[aria-pressed="true"] .row-label::after{content:none}
-/* A literal tick: CSS does not read \u2713 as an escape, it reads it as the
-   letters u2713, which is exactly what it then puts on the screen. */
+/* A literal tick. CSS does not accept the JS-style escape for it: it reads
+   the backslash-u form as plain letters and prints them on the screen. */
 .cur-row[aria-pressed="true"] .row-label small::after{content:" ✓";color:var(--brass)}
-.cur-row .row-label small{font-family:var(--sans);font-size:12.5px;letter-spacing:0;
+.cur-row .row-label small{font-family:var(--sans);font-size:var(--t4);letter-spacing:0;
   font-weight:400;color:var(--mute)}
 .cur-row.on{border-color:var(--brass)}
-.empty-link{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11.5px;
-  letter-spacing:.06em;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.empty-link{display:inline-block;margin-top:var(--sp4);font-family:var(--mono);font-size:var(--t3);
+  letter-spacing:var(--ls1);color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .empty-link:hover,.empty-link:focus-visible{color:var(--brass)}
 a.row{text-decoration:none;color:inherit}
-.set-head{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--mute);font-weight:500;margin:22px 0 8px;padding-bottom:6px;
+/* Vertical rhythm belongs to the components, not to forty inline styles
+   written one at a time. Anything that needs to break step says so with a
+   class, so the exception is visible instead of buried in the markup. */
+.settle,.notes,.fld{margin-bottom:var(--sp5)}
+.fld{margin-bottom:var(--sp3)}
+.notes+.settle,.settle+.settle{margin-top:0}
+.tight{margin-bottom:0}
+.loose{margin-top:var(--sp5)}
+.set-head{font-family:var(--mono);font-size:var(--t2);letter-spacing:var(--ls3);text-transform:uppercase;
+  color:var(--mute);font-weight:500;margin:22px 0 8px;padding-bottom:var(--sp2);
   border-bottom:1px solid var(--rule)}
-.set-head:first-of-type{margin-top:4px}
-#panelSettings .row{padding:11px 14px;margin-bottom:6px}
-#panelSettings .row-sub{margin-top:2px}
-.seen-btn{display:block;width:100%;margin:-4px 0 10px;padding:8px;background:var(--alert-bg);
-  border:1px solid var(--oxide);border-radius:3px;color:var(--oxide);font-family:var(--mono);
-  font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.set-head:first-of-type{margin-top:var(--sp1)}
+#panelSettings .row{padding:var(--sp4) var(--sp5);margin-bottom:var(--sp2)}
+#panelSettings .row-sub{margin-top:var(--sp1)}
+.seen-btn{display:block;width:100%;margin:-4px 0 10px;padding:var(--sp2);background:var(--alert-bg);
+  border:1px solid var(--oxide);border-radius:var(--r);color:var(--oxide);font-family:var(--mono);
+  font-size:var(--t2);letter-spacing:var(--ls1);text-transform:uppercase;cursor:pointer}
 
 /* forms */
-.add h2,.keep h2{font-size:11.5px;font-weight:600;letter-spacing:.2em;
-  text-transform:uppercase;color:var(--mute);margin-bottom:12px}
-.seg{display:flex;gap:6px;margin-bottom:10px}
-.seg button{flex:1;padding:9px 4px;background:var(--panel);border:1px solid var(--rule);
-  border-radius:3px;color:var(--mute);font-family:var(--mono);font-size:11.5px;
-  letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:.15s}
+.add h2,.keep h2{font-size:var(--t3);font-weight:600;letter-spacing:var(--ls3);
+  text-transform:uppercase;color:var(--mute);margin-bottom:var(--sp4)}
+.seg{display:flex;gap:var(--sp2);margin-bottom:var(--sp3)}
+.seg button{flex:1;padding:var(--sp3) var(--sp1);background:var(--panel);border:1px solid var(--rule);
+  border-radius:var(--r);color:var(--mute);font-family:var(--mono);font-size:var(--t3);
+  letter-spacing:var(--ls1);text-transform:uppercase;cursor:pointer;transition:.15s}
 .seg button[aria-pressed="true"]{color:var(--on-accent);background:var(--brass);
   border-color:var(--brass);font-weight:600}
 .seg.pat button[aria-pressed="true"]{background:var(--patina);border-color:var(--patina)}
-label.fld{display:block;margin-bottom:10px}
-label.fld span{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--mute);margin-bottom:5px}
+label.fld{display:block;margin-bottom:var(--sp3)}
+label.fld span{display:block;font-size:var(--t2);letter-spacing:var(--ls2);text-transform:uppercase;
+  color:var(--mute);margin-bottom:var(--sp2)}
 label.fld em{font-style:normal;color:var(--mute);text-transform:none;letter-spacing:0;
-  font-family:var(--sans);font-size:11.5px}
-.two{display:flex;gap:8px}
+  font-family:var(--sans);font-size:var(--t3)}
+.two{display:flex;gap:var(--sp2)}
 .two>label.fld{flex:1;min-width:0}
-.inline{display:flex;gap:6px;align-items:stretch}
-select.picker{width:100%;padding:11px 10px;background:var(--ink);border:1px solid var(--rule);
-  border-radius:3px;color:var(--bone);font-family:var(--mono);font-size:15px;cursor:pointer}
+.inline{display:flex;gap:var(--sp2);align-items:stretch}
+select.picker{width:100%;padding:var(--sp4) var(--sp3);background:var(--ink);border:1px solid var(--rule);
+  border-radius:var(--r);color:var(--bone);font-family:var(--mono);font-size:var(--t5);cursor:pointer}
 select.picker:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:transparent}
-.inline select.picker{flex:0 0 auto;width:auto;min-width:74px;padding:11px 4px 11px 10px}
+.inline select.picker{flex:0 0 auto;width:auto;min-width:74px;padding:var(--sp4) var(--sp1) var(--sp4) var(--sp3)}
 .inline input[type=text]{flex:1 1 0;width:auto;min-width:0}
-input[type=date]{width:100%;padding:10px 12px;background:var(--ink);border:1px solid var(--rule);
-  border-radius:3px;color:var(--bone);font-family:var(--mono);font-size:15px}
+input[type=date]{width:100%;padding:var(--sp3) var(--sp4);background:var(--ink);border:1px solid var(--rule);
+  border-radius:var(--r);color:var(--bone);font-family:var(--mono);font-size:var(--t5)}
 input[type=date]:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:transparent}
-.conv{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:6px;line-height:1.5}
+.conv{font-family:var(--mono);font-size:var(--t3);color:var(--mute);margin-top:var(--sp2);line-height:1.5}
 .conv:empty{display:none}
 .conv b{color:var(--brass);font-weight:500}
-.est-note{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:9px}
+.est-note{font-family:var(--mono);font-size:var(--t2);color:var(--mute);margin-top:var(--sp3)}
 .est-note b{color:var(--brass);font-weight:500}
 .tag.est{color:var(--accent-dim);border-color:var(--brass-lo)}
-.sched{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--ink);
-  border:1px solid var(--rule);border-radius:3px;margin-bottom:6px}
+.sched{display:flex;align-items:center;gap:var(--sp3);padding:var(--sp3) var(--sp4);background:var(--ink);
+  border:1px solid var(--rule);border-radius:var(--r);margin-bottom:var(--sp2)}
 .sched.off{opacity:.55}
 .sched.editing{border-color:var(--brass)}
 .sched-main{flex:1;min-width:0;cursor:pointer;background:none;border:0;color:inherit;
   font:inherit;text-align:left;padding:0}
-.sched-main strong{display:block;font-family:var(--mono);font-size:12px;font-weight:500;
+.sched-main strong{display:block;font-family:var(--mono);font-size:var(--t3);font-weight:500;
   color:var(--bone);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sched-main small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:2px}
-.sched-amt{font-family:var(--mono);font-size:12px;color:var(--brass);
+.sched-main small{display:block;font-family:var(--mono);font-size:var(--t2);color:var(--mute);margin-top:var(--sp1)}
+.sched-amt{font-family:var(--mono);font-size:var(--t3);color:var(--brass);
   font-variant-numeric:tabular-nums;flex:0 0 auto}
-.mini{background:none;border:1px solid var(--rule);border-radius:2px;color:var(--mute);
-  font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
-  padding:3px 6px;cursor:pointer;flex:0 0 auto;position:relative}
+.mini{background:none;border:1px solid var(--rule);border-radius:var(--r);color:var(--mute);
+  font-family:var(--mono);font-size:var(--t1);letter-spacing:var(--ls1);text-transform:uppercase;
+  padding:3px var(--sp2);cursor:pointer;flex:0 0 auto;position:relative}
 .mini::after{content:'';position:absolute;inset:-14px -8px}
 .mini:hover,.mini:focus-visible{color:var(--brass);border-color:var(--brass-lo)}
-.diag{display:flex;align-items:baseline;gap:10px;padding:11px 12px;background:var(--panel);
-  border:1px solid var(--rule);border-left-width:3px;border-radius:3px;margin-bottom:6px}
+.diag{display:flex;align-items:baseline;gap:var(--sp3);padding:var(--sp4) var(--sp4);background:var(--panel);
+  border:1px solid var(--rule);border-left-width:3px;border-radius:var(--r);margin-bottom:var(--sp2)}
 .diag.pass{border-left-color:var(--patina-lo)}
 .diag.fail{border-left-color:var(--oxide)}
 .diag.warn{border-left-color:var(--brass-lo)}
-.diag .k{flex:1;min-width:0;font-size:13px}
-.diag .v{font-family:var(--mono);font-size:11px;color:var(--mute);text-align:right;
+.diag .k{flex:1;min-width:0;font-size:var(--t4)}
+.diag .v{font-family:var(--mono);font-size:var(--t2);color:var(--mute);text-align:right;
   flex:0 0 auto;max-width:52%;overflow-wrap:anywhere}
 .diag.fail .v{color:var(--oxide)}
 .diag.warn .v{color:var(--brass)}
-.settle{border:1px solid var(--rule);border-radius:3px;padding:12px;margin-top:4px}
-.settle p{font-size:11.5px;line-height:1.55;color:var(--mute);margin-bottom:10px}
+.settle{border:1px solid var(--rule);border-radius:var(--r);padding:var(--sp4);margin-top:var(--sp1)}
+.settle p{font-size:var(--t3);line-height:1.55;color:var(--mute);margin-bottom:var(--sp3)}
 .settle p b{color:var(--bone);font-weight:600}
-input[type=text],textarea{width:100%;padding:11px 12px;background:var(--ink);
-  border:1px solid var(--rule);border-radius:3px;color:var(--bone);
-  font-family:var(--mono);font-size:16px;resize:vertical}
+input[type=text],textarea{width:100%;padding:var(--sp4) var(--sp4);background:var(--ink);
+  border:1px solid var(--rule);border-radius:var(--r);color:var(--bone);
+  font-family:var(--mono);font-size:var(--t6);resize:vertical}
 textarea{min-height:78px;line-height:1.5}
 input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:transparent}
-.submit{width:100%;padding:13px;margin-top:4px;background:var(--brass);border:0;border-radius:3px;
-  color:var(--on-accent);font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.12em;
+.submit{width:100%;padding:var(--sp4);margin-top:var(--sp1);background:var(--brass);border:0;border-radius:var(--r);
+  color:var(--on-accent);font-family:var(--sans);font-size:var(--t4);font-weight:700;letter-spacing:var(--ls2);
   text-transform:uppercase;cursor:pointer}
-.msg{margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--oxide)}
+.msg{margin-top:var(--sp3);font-size:var(--t4);line-height:1.45;color:var(--oxide)}
 .msg.ok{color:var(--patina)}
 .msg:empty{display:none}
 
 /* data panel */
-.keep .where{font-family:var(--mono);font-size:11.5px;color:var(--mute);
-  line-height:1.6;margin-bottom:10px}
+.keep .where{font-family:var(--mono);font-size:var(--t3);color:var(--mute);
+  line-height:1.6;margin-bottom:var(--sp3)}
 .keep .where b{color:var(--patina);font-weight:500}
 .keep .where b.bad{color:var(--oxide)}
 .keep .where b.warn{color:var(--brass)}
-.ghosts{display:flex;gap:8px;flex-wrap:wrap}
-.ghost{flex:1;min-width:110px;padding:10px 8px;background:none;border:1px solid var(--rule);
-  border-radius:3px;color:var(--mute);font-family:var(--mono);font-size:11px;
-  letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-align:center}
+.ghosts{display:flex;gap:var(--sp2);flex-wrap:wrap}
+.ghost{flex:1;min-width:110px;padding:var(--sp3) var(--sp2);background:none;border:1px solid var(--rule);
+  border-radius:var(--r);color:var(--mute);font-family:var(--mono);font-size:var(--t2);
+  letter-spacing:var(--ls1);text-transform:uppercase;cursor:pointer;text-align:center}
 .ghost:hover,.ghost:focus-visible{color:var(--brass);border-color:var(--brass-lo)}
 .ghost.brass{color:var(--on-accent);background:var(--brass);border-color:var(--brass);font-weight:600}
 .ghost.oxide{color:var(--oxide);border-color:var(--oxide)}
 .ghost.oxide:hover,.ghost.oxide:focus-visible{background:#2A1E1C;color:var(--oxide)}
 
 /* install */
-.install{margin-top:26px;display:flex;gap:12px;align-items:center;padding:14px;
-  border:1px solid var(--brass-lo);border-radius:4px;background:var(--accent-bg)}
-.install p{flex:1;font-size:12.5px;line-height:1.5}
-.install p small{display:block;color:var(--mute);font-size:11px;margin-top:3px}
+.install{margin-top:26px;display:flex;gap:var(--sp4);align-items:center;padding:var(--sp5);
+  border:1px solid var(--brass-lo);border-radius:var(--r);background:var(--accent-bg)}
+.install p{flex:1;font-size:var(--t4);line-height:1.5}
+.install p small{display:block;color:var(--mute);font-size:var(--t2);margin-top:3px}
 
 /* edit sheet */
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:40;
   display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:620px;max-height:92vh;overflow-y:auto;background:var(--plate);
-  border:1px solid var(--rule);border-bottom:0;border-radius:8px 8px 0 0;
-  padding:20px 18px calc(24px + env(safe-area-inset-bottom));
+  border:1px solid var(--rule);border-bottom:0;border-radius:var(--r) var(--r) 0 0;
+  padding:var(--sp6) var(--sp5) calc(24px + env(safe-area-inset-bottom));
   animation:rise .22s cubic-bezier(.2,.7,.3,1)}
 @keyframes rise{from{transform:translateY(22px);opacity:.4}to{transform:none;opacity:1}}
 @media(min-width:640px){
-  .scrim{align-items:center;padding:20px}
-  .sheet{border-radius:6px;border-bottom:1px solid var(--rule)}
+  .scrim{align-items:center;padding:var(--sp6)}
+  .sheet{border-radius:var(--r);border-bottom:1px solid var(--rule)}
 }
-.sheet-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-.sheet-head h3{flex:1;font-size:11.5px;font-weight:600;letter-spacing:.2em;
+.sheet-head{display:flex;align-items:center;gap:var(--sp4);margin-bottom:var(--sp5)}
+.sheet-head h3{flex:1;font-size:var(--t3);font-weight:600;letter-spacing:var(--ls3);
   text-transform:uppercase;color:var(--mute)}
-.sheet-actions{display:flex;gap:8px;margin-top:16px}
+.sheet-actions{display:flex;gap:var(--sp2);margin-top:var(--sp5)}
 .sheet-actions .submit{margin-top:0;flex:2}
 .sheet-actions .ghost{flex:1}
 
 .stackline{display:block;width:100%;text-align:left;background:none;border:0;
-  padding:0;margin:8px 0 0;font-family:var(--mono);font-size:13px;cursor:pointer;
+  padding:0;margin:8px 0 0;font-family:var(--mono);font-size:var(--t4);cursor:pointer;
   font-variant-numeric:tabular-nums;color:var(--mute)}
 .stackline b{font-weight:500}
 .stackline .up{color:var(--patina)}
 .stackline .down{color:var(--oxide)}
 .stackline:hover b,.stackline:focus-visible b{color:var(--brass)}
 .masked .stackline{filter:blur(8px)}
-.bar{height:4px;background:var(--rule);border-radius:2px;overflow:hidden;margin-top:10px}
+.bar{height:4px;background:var(--rule);border-radius:var(--r);overflow:hidden;margin-top:var(--sp3)}
 .bar i{display:block;height:100%;background:var(--brass);transition:width .5s ease}
-.goal{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px;
-  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.goal{font-family:var(--mono);font-size:var(--t2);color:var(--mute);margin-top:var(--sp2);
+  display:flex;justify-content:space-between;gap:var(--sp3);flex-wrap:wrap}
 .goal b{color:var(--brass);font-weight:500}
-.stackcard{margin-top:22px;padding:14px 16px;background:var(--panel);
-  border:1px solid var(--rule);border-left:3px solid var(--rule);border-radius:3px;
+.stackcard{margin-top:var(--sp6);padding:var(--sp5) var(--sp5);background:var(--panel);
+  border:1px solid var(--rule);border-left:3px solid var(--rule);border-radius:var(--r);
   cursor:pointer;width:100%;text-align:left;display:block;color:inherit;font:inherit}
 .stackcard:hover,.stackcard:focus-visible{border-color:var(--brass-lo)}
 .stackcard.fresh{border-color:var(--brass);border-left-color:var(--brass);background:var(--accent-bg)}
-.stackcard .eyebrow{display:block;margin-bottom:7px}
-.stackcard .big{font-family:var(--mono);font-size:21px;font-weight:500;letter-spacing:-.01em;
-  font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.stackcard .eyebrow{display:block;margin-bottom:var(--sp2)}
+.stackcard .big{font-family:var(--mono);font-size:var(--t7);font-weight:500;letter-spacing:var(--ls-tight);
+  font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:var(--sp3);flex-wrap:wrap}
 .stackcard .big .up{color:var(--patina)}
 .stackcard .big .down{color:var(--oxide)}
 .stackcard .big .flat{color:var(--mute)}
-.stackcard .big em{font-style:normal;font-size:12px;color:var(--mute)}
-.stackcard .note{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px;line-height:1.5}
+.stackcard .big em{font-style:normal;font-size:var(--t3);color:var(--mute)}
+.stackcard .note{font-family:var(--mono);font-size:var(--t2);color:var(--mute);margin-top:var(--sp2);line-height:1.5}
 .masked .stackcard .big{filter:blur(9px)}
 /* A year of marks, one column a month. Sats stacked, not value: a tall bar
    is a month you bought, whatever the price was doing. */
-.year h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+.year h3{font-family:var(--mono);font-size:var(--t2);letter-spacing:var(--ls3);text-transform:uppercase;
   color:var(--mute);font-weight:500;margin:0 0 12px}
-.year-bars{display:flex;align-items:stretch;gap:3px;margin-bottom:6px}
+.year-bars{display:flex;align-items:stretch;gap:3px;margin-bottom:var(--sp2)}
 .year-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
 .yb-pos{display:flex;align-items:flex-end}
 .yb-neg{display:flex;align-items:flex-start}
@@ -397,42 +413,42 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .yb-neg i{background:var(--oxide)}
 .year-col.live .yb-pos i{background:repeating-linear-gradient(135deg,
   var(--brass-lo) 0 3px,transparent 3px 6px);border:1px solid var(--brass-lo)}
-.year-col span{font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:var(--mute);
-  text-align:center;margin-top:5px;overflow:hidden;white-space:nowrap}
+.year-col span{font-family:var(--mono);font-size:var(--t1);letter-spacing:var(--ls1);color:var(--mute);
+  text-align:center;margin-top:var(--sp2);overflow:hidden;white-space:nowrap}
 .year-col.turn span{color:var(--accent-dim)}
-.year-sum{font-family:var(--mono);font-size:11px;color:var(--mute);line-height:1.5}
+.year-sum{font-family:var(--mono);font-size:var(--t2);color:var(--mute);line-height:1.5}
 .year-sum b{color:var(--bone);font-weight:500}
-.hist{display:flex;align-items:baseline;gap:10px;padding:11px 12px;background:var(--panel);
-  border:1px solid var(--rule);border-radius:3px;margin-bottom:6px}
-.hist .when{flex:1;min-width:0;font-family:var(--mono);font-size:12px}
-.hist .when small{display:block;color:var(--mute);font-size:10.5px;margin-top:2px}
-.hist .d{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.hist{display:flex;align-items:baseline;gap:var(--sp3);padding:var(--sp4) var(--sp4);background:var(--panel);
+  border:1px solid var(--rule);border-radius:var(--r);margin-bottom:var(--sp2)}
+.hist .when{flex:1;min-width:0;font-family:var(--mono);font-size:var(--t3)}
+.hist .when small{display:block;color:var(--mute);font-size:var(--t2);margin-top:var(--sp1)}
+.hist .d{font-family:var(--mono);font-size:var(--t3);font-variant-numeric:tabular-nums;flex:0 0 auto}
 .hist .d.up{color:var(--patina)}
 .hist .d.down{color:var(--oxide)}
 .hist .d.flat{color:var(--mute)}
-.flag{display:block;width:100%;text-align:left;margin-top:20px;padding:12px 14px;
-  background:var(--alert-bg);border:1px solid var(--oxide);border-radius:3px;
-  color:var(--oxide);font-family:var(--mono);font-size:11.5px;line-height:1.55;
+.flag{display:block;width:100%;text-align:left;margin-top:var(--sp6);padding:var(--sp4) var(--sp5);
+  background:var(--alert-bg);border:1px solid var(--oxide);border-radius:var(--r);
+  color:var(--oxide);font-family:var(--mono);font-size:var(--t3);line-height:1.55;
   cursor:pointer}
 .flag.soft{background:var(--accent-bg);border-color:var(--brass-lo);color:var(--accent-dim)}
 .flag.soft b{color:var(--brass);font-weight:500}
-.note-card{display:block;width:100%;text-align:left;margin-top:34px;padding:18px 2px 4px;
+.note-card{display:block;width:100%;text-align:left;margin-top:34px;padding:var(--sp5) var(--sp1) var(--sp1);
   background:none;border:0;border-top:1px solid var(--rule);color:inherit;font:inherit;
   cursor:pointer}
-.note-card q{display:block;font-family:var(--sans);font-size:14px;line-height:1.55;
+.note-card q{display:block;font-family:var(--sans);font-size:var(--t5);line-height:1.55;
   color:var(--bone);quotes:'\201C' '\201D'}
-.note-card p{display:block;font-family:var(--sans);font-size:14px;line-height:1.55;
+.note-card p{display:block;font-family:var(--sans);font-size:var(--t5);line-height:1.55;
   color:var(--bone)}
-.note-card cite{display:block;font-family:var(--mono);font-size:10.5px;font-style:normal;
-  letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:8px}
+.note-card cite{display:block;font-family:var(--mono);font-size:var(--t2);font-style:normal;
+  letter-spacing:var(--ls2);text-transform:uppercase;color:var(--mute);margin-top:var(--sp2)}
 .note-card:hover q,.note-card:focus-visible q,
 .note-card:hover p,.note-card:focus-visible p{color:var(--brass)}
-.empty{padding:26px 18px;text-align:center;color:var(--mute);font-size:13.5px;line-height:1.55}
-.empty button{margin-top:14px;padding:10px 18px;background:var(--brass);border:0;border-radius:3px;
-  color:var(--on-accent);font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.1em;
+.empty{padding:26px var(--sp5);text-align:center;color:var(--mute);font-size:var(--t4);line-height:1.55}
+.empty button{margin-top:var(--sp5);padding:var(--sp3) var(--sp5);background:var(--brass);border:0;border-radius:var(--r);
+  color:var(--on-accent);font-family:var(--sans);font-size:var(--t3);font-weight:700;letter-spacing:var(--ls2);
   text-transform:uppercase;cursor:pointer}
-.notes{font-size:12px;line-height:1.7;color:var(--mute)}
-.notes p+p{margin-top:9px}
+.notes{font-size:var(--t3);line-height:1.7;color:var(--mute)}
+.notes p+p{margin-top:var(--sp3)}
 .notes b{color:var(--bone);font-weight:600}
 .hidden{display:none !important}
 .masked .fiat,.masked .supply b,.masked .row-amt,.masked .coinline,.masked .tot{filter:blur(9px)}
@@ -708,22 +724,22 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     </div>
 
     <div id="panelPriv" class="hidden">
-      <p class="notes" style="margin-bottom:16px">Typed amounts, cash balances, labels, your
+      <p class="notes">Typed amounts, cash balances, labels, your
         living costs and every total <b>never leave this device</b>. Nothing is uploaded,
         there is no account, and the app makes no request that carries any of it. That is
         checked by a test that reads every outbound byte and fails if one of them appears.</p>
 
-      <div class="settle" style="margin-bottom:16px">
+      <div class="settle">
         <p><b>There is no exception.</b> HODL’D used to watch Bitcoin addresses, which
           meant handing them to whoever reads the chain — they then knew your addresses,
           that you asked about them, and that they belong to one person. No setting made
           that true for most people, so the feature is gone.</p>
-        <p style="margin-top:10px">Nothing on the ledger is looked up. Balances are what
+        <p class="loose">Nothing on the ledger is looked up. Balances are what
           you typed. If you want a wallet watched for movement, do it in an app built for
           that, where the trade is one you chose.</p>
       </div>
 
-      <p class="notes" style="margin-bottom:12px"><b>It is in one place.</b> Everything you
+      <p class="notes"><b>It is in one place.</b> Everything you
         enter sits in a single key in this browser’s storage on this device. Not in
         cookies, not in a database, not in the offline cache, not in the address bar. That
         is checked by a test that searches every one of those for a known label and fails if
@@ -732,34 +748,34 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         user of this app and carries nothing of yours — no amounts, no labels. The one
         thing it used to give away was how far back to fetch price history, which pinpointed
         the day you started a repeat buy; that is now rounded to a coarse step.</p>
-      <p class="notes" style="margin-top:12px"><b>CoinGecko still sees your IP address.</b>
+      <p class="notes loose"><b>CoinGecko still sees your IP address.</b>
         No app running on your phone can hide that, and a price request is the only one
         made. A VPN or Tor is the answer if that matters to you.</p>
-      <p class="notes" style="margin-top:12px"><b>Backups are encrypted</b> with a passphrase
+      <p class="notes loose"><b>Backups are encrypted</b> with a passphrase
         you choose. The live ledger in storage is not: a passphrase to glance at a balance
         would defeat the app, so the file — the thing that leaves the device — is what is
         locked.</p>
-      <p class="notes" style="margin-top:12px">The page can reach CoinGecko and nothing else.
+      <p class="notes loose">The page can reach CoinGecko and nothing else.
         That is enforced by the page's own content policy, fixed in the markup, so even a flaw
         in this app has nowhere to send anything.</p>
     </div>
 
     <div id="panelLook" class="hidden">
-      <p class="notes" style="margin-bottom:14px">Light is burnt orange on warm white, and the
+      <p class="notes">Light is burnt orange on warm white, and the
         default. Dark is brass on ink. The orange is deeper than Bitcoin’s, because the
         bright one reads at 2.3:1 on white and fails legibility outright.</p>
-      <div class="seg pat" id="themeSeg" style="margin-bottom:16px">
+      <div class="seg pat" id="themeSeg">
         <button data-theme="light" aria-pressed="true">Light</button>
         <button data-theme="dark" aria-pressed="false">Dark</button>
         <button data-theme="auto" aria-pressed="false">Auto</button>
       </div>
-      <p class="notes" style="margin-bottom:18px">Auto follows whatever your phone is set to,
+      <p class="notes">Auto follows whatever your phone is set to,
         and switches with it.</p>
 
-      <p class="notes" style="margin-bottom:12px"><b>Notes from the record.</b> A line at the foot
+      <p class="notes"><b>Notes from the record.</b> A line at the foot
         of the ledger — a short quotation or a milestone, dated. One a day, the same all day;
         tap it for the next.</p>
-      <div class="seg pat" id="notesSeg" style="margin-bottom:18px">
+      <div class="seg pat" id="notesSeg">
         <button data-notes="true" aria-pressed="true">Show them</button>
         <button data-notes="false" aria-pressed="false">Hide them</button>
       </div>
@@ -770,27 +786,27 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     </div>
 
     <div id="panelCur" class="hidden">
-      <p class="notes" style="margin-bottom:14px">What HODL’D counts in. Gold, silver, sats and
+      <p class="notes">What HODL’D counts in. Gold, silver, sats and
         months are all worked out from this, and it is the default for new holdings.</p>
       <div id="curList"></div>
     </div>
 
     <div id="panelStack" class="hidden">
-      <p class="notes" style="margin-bottom:16px">On the 21st of each month HODL’D writes down how
+      <p class="notes">On the 21st of each month HODL’D writes down how
         many sats you hold, then shows the difference from the month before. It counts
         <b>sats, not value</b> — whether you stacked is a separate question from what the
         price did, and the top of the ledger already answers the second one.</p>
-      <div class="settle" style="margin-bottom:16px">
+      <div class="settle">
         <p id="rateLine">Not enough marks yet to work out a rate.</p>
-        <div class="seg pat" id="leadSeg" style="margin-bottom:0">
+        <div class="seg pat tight" id="leadSeg">
           <button data-lead="false" aria-pressed="true">Lead with money</button>
           <button data-lead="true" aria-pressed="false">Lead with sats</button>
         </div>
       </div>
 
-      <div class="settle" style="margin-bottom:16px">
+      <div class="settle">
         <p id="goalLine">No milestone yet.</p>
-        <label class="fld" style="margin-bottom:10px"><span>Aim for <em>— sats, or blank for the next rung up</em></span>
+        <label class="fld"><span>Aim for <em>— sats, or blank for the next rung up</em></span>
           <input type="text" id="goalAmt" inputmode="numeric" placeholder="10000000">
         </label>
         <div class="ghosts">
@@ -800,12 +816,12 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <p class="msg" id="goalMsg"></p>
       </div>
 
-      <div id="yearReview" class="settle hidden" style="margin-bottom:16px"></div>
+      <div id="yearReview" class="settle hidden"></div>
       <div id="stackList"></div>
-      <div class="settle" style="margin-top:16px">
+      <div class="settle loose">
         <p>If the figure HODL’D started from is wrong — it only knows what the ledger said
           when it first ran — correct it here.</p>
-        <label class="fld" style="margin-bottom:10px"><span id="baseLabel">Sats held</span>
+        <label class="fld"><span id="baseLabel">Sats held</span>
           <input type="text" id="baseAmt" inputmode="numeric" placeholder="9383697">
         </label>
         <div class="ghosts">
@@ -813,13 +829,13 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         </div>
         <p class="msg" id="baseMsg"></p>
       </div>
-      <p class="notes" style="margin-top:16px">It measures what the ledger says, so adding a
+      <p class="notes loose">It measures what the ledger says, so adding a
         wallet you already owned counts as a gain, and correcting a figure downward counts as
         a loss. Repeat buys are included at their estimate.</p>
     </div>
 
     <div id="panelSpend" class="hidden">
-      <p class="notes" style="margin-bottom:16px">What you spend in a typical month. HODL’D divides
+      <p class="notes">What you spend in a typical month. HODL’D divides
         what you hold by it, so the total can read <b>7.4 months</b> instead of a cash figure.
         It stays on this device like everything else, and is used for nothing else.</p>
       <label class="fld"><span>A typical month costs</span>
@@ -838,7 +854,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     </div>
 
     <div id="panelOwn" class="hidden">
-      <p class="notes" style="margin-bottom:16px">Name a thing you buy and say what one
+      <p class="notes">Name a thing you buy and say what one
         costs. HODL’D divides what you hold by it, so the total can read
         <b>418 weekly shops</b> instead of a figure that means nothing to anyone.
         Living costs do this for a month; this does it for whatever you like.</p>
@@ -857,7 +873,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <button class="ghost" id="ownClear">Clear</button>
       </div>
       <p class="msg" id="ownMsg"></p>
-      <p class="notes" style="margin-top:16px">The price is fixed at what you typed — it is
+      <p class="notes loose">The price is fixed at what you typed — it is
         your figure, not a looked-up one, so it does not move until you change it. A stack
         that buys more of them over time is the stack doing the work, not the thing getting
         cheaper.</p>
@@ -866,7 +882,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <div id="panelData" class="keep hidden">
 
     <p class="where" id="where">Checking where this can be saved…</p>
-    <div class="ghosts" style="margin-bottom:16px">
+    <div class="ghosts">
       <button class="ghost hidden" id="persistBtn">Keep it permanently</button>
       <button class="ghost brass" id="exportBtn">Save a backup</button>
       <button class="ghost" id="importBtn">Restore a backup</button>
@@ -888,15 +904,15 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <button class="ghost brass" id="encGo">Encrypt and save</button>
         <button class="ghost" id="encCancel">Cancel</button>
       </div>
-      <p class="notes" style="margin-top:12px">Lose the passphrase and the file is
+      <p class="notes loose">Lose the passphrase and the file is
         gone with it — there is no way back into it, by design. Four or five
         unrelated words beat one clever one.</p>
-      <div class="ghosts" style="margin-top:12px">
+      <div class="ghosts loose">
         <button class="ghost oxide" id="plainGo">Save without a passphrase</button>
       </div>
     </div>
 
-    <div class="settle" style="margin-bottom:16px">
+    <div class="settle">
       <p><b>Erase everything on this device.</b> Every holding, every monthly mark,
         every setting. It cannot be undone and there is nothing anywhere else to
         recover it from — only a backup file, if you made one.</p>
@@ -908,7 +924,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
     <div class="settle hidden" id="decBox">
       <p id="decWhen">This backup is encrypted.</p>
-      <label class="fld" style="margin-bottom:10px"><span>Passphrase</span>
+      <label class="fld"><span>Passphrase</span>
         <input type="password" id="decPass" autocomplete="current-password">
       </label>
       <div class="ghosts">
@@ -921,12 +937,12 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
     <div id="panelDiag" class="hidden">
       <div id="diagList"><p class="empty">Checking…</p></div>
-      <div class="ghosts" style="margin-top:14px">
+      <div class="ghosts loose">
         <button class="ghost" id="diagRun">Re-check</button>
         <button class="ghost oxide" id="diagReset">Force update</button>
       </div>
       <p class="msg" id="diagMsg"></p>
-      <p class="notes" style="margin-top:18px">Force update throws away the cached copy of the app
+      <p class="notes loose">Force update throws away the cached copy of the app
         and re-installs the service worker, which fixes a version that has got stuck. Your holdings
         are kept somewhere else entirely and are not touched by it.</p>
     </div>
@@ -937,7 +953,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <p><b>What leaves the device.</b> Nothing but a price request to CoinGecko, which is identical for every user of this app. No amount, label or address is ever sent anywhere.</p>
     <p><b>Nothing is read off the chain.</b> HODL’D does not watch addresses. Every figure here is one you typed, which is why no address ever has to leave your phone.</p>
     <p><b>Never enter a seed phrase or private key here.</b> This app can only read public data. It cannot sign or send anything.</p>
-    <p style="margin-top:14px"><a href="./guide.html">The full guide</a> — what each kind of holding is for, how the monthly mark works, and what the app does underneath.</p>
+    <p class="loose"><a href="./guide.html">The full guide</a> — what each kind of holding is for, how the monthly mark works, and what the app does underneath.</p>
     </div>
 
   </div>
@@ -1007,9 +1023,9 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     </div>
 
     <div class="hidden" id="eDcaWrap">
-      <label class="fld" style="margin-bottom:6px"><span id="eSchedCount">Schedules</span></label>
-      <div id="eSchedList" style="margin-bottom:10px"></div>
-      <div class="settle" style="margin-bottom:12px">
+      <label class="fld"><span id="eSchedCount">Schedules</span></label>
+      <div id="eSchedList"></div>
+      <div class="settle">
         <p id="eSchedFormTitle"><b>Add another schedule</b> — use this when the amount or
           frequency changed, so the older buys keep their own price history.</p>
         <div class="two">
@@ -1029,7 +1045,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
             </select>
           </label>
         </div>
-        <div class="two" style="margin-bottom:2px">
+        <div class="two">
           <label class="fld"><span>First buy</span>
             <input type="date" id="eDcaStart">
           </label>
@@ -1044,7 +1060,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       </div>
       <div class="settle">
         <p id="eSettleSummary"></p>
-        <label class="fld" style="margin-bottom:0">
+        <label class="fld tight">
           <span>Correct it <em>— the real figure from your exchange</em></span>
           <input type="text" id="eSettle" inputmode="decimal" placeholder="leave blank to keep the estimate">
         </label>
@@ -2295,7 +2311,11 @@ function render(){
             bits.push((behind ? 'behind BTC ' : 'ahead of BTC ')+
               fiatFmt(Math.abs(opp.gap)*rate, gapCur));
           }else if(h.since){
-            bits.push('held since '+dateText(h.since));
+            /* A row has one line to say this in. The day it started matters
+               on the edit screen, not in a list. */
+            const d = new Date(h.since+'T00:00:00Z');
+            bits.push('since '+(isNaN(d) ? dateText(h.since)
+              : MONTH_3[d.getUTCMonth()]+' '+d.getUTCFullYear()));
           }
           sub = bits.join(' \u00B7 ');
         }

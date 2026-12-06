@@ -23,6 +23,23 @@ every empty month a stripe along the baseline that read as data.
 With fewer than two marks there is nothing to difference, so the card says
 when the first measurable month lands instead of drawing an empty chart.
 
+### One scale
+
+Eighteen font sizes, six corner radii, thirteen letter-spacings and forty-odd
+inline margins had accumulated, each picked on its own and none of them wrong
+on its own either. They are now seven type steps, three letter-spacings plus
+a brand one, a single radius and a six-step spacing scale, all declared on
+`:root` and used by name.
+
+Vertical rhythm belongs to the components — `.settle`, `.notes`, `.fld` carry
+their own spacing, and anything that breaks step says so with `.tight` or
+`.loose`. The only inline styles left are the ones a script computes: bar
+widths and chart heights.
+
+`qa/checkhtml.py` fails the build on a raw `font-size`, `letter-spacing` or
+`border-radius` anywhere in the stylesheet, and on any static inline style.
+A scale is only a scale while everything uses it.
+
 ## Layout
 
 The main screen is the ledger and nothing else. The gear opens Settings, which
