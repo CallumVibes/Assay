@@ -197,6 +197,16 @@ body.locked{overflow:hidden}
 .row-amt .a{font-size:14.5px;font-weight:500;display:block}
 .row-amt .f{font-size:11.5px;color:var(--mute);display:block;margin-top:2px}
 .chev{color:var(--mute);font-family:var(--mono);font-size:15px;flex:0 0 auto}
+.empty-link{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11.5px;
+  letter-spacing:.06em;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.empty-link:hover,.empty-link:focus-visible{color:var(--brass)}
+a.row{text-decoration:none;color:inherit}
+.set-head{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--mute);font-weight:500;margin:22px 0 8px;padding-bottom:6px;
+  border-bottom:1px solid var(--rule)}
+.set-head:first-of-type{margin-top:4px}
+#panelSettings .row{padding:11px 14px;margin-bottom:6px}
+#panelSettings .row-sub{margin-top:2px}
 .seen-btn{display:block;width:100%;margin:-4px 0 10px;padding:8px;background:var(--alert-bg);
   border:1px solid var(--oxide);border-radius:3px;color:var(--oxide);font-family:var(--mono);
   font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
@@ -397,9 +407,15 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       </button>
       <button class="icon-btn brass" id="addBtnTop" title="Add a holding" aria-label="Add a holding">+</button>
       <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <circle cx="8" cy="8" r="2.4"/>
-          <path d="M8 1.2v1.9M8 12.9v1.9M1.2 8h1.9M12.9 8h1.9M3.2 3.2l1.35 1.35M11.45 11.45l1.35 1.35M12.8 3.2l-1.35 1.35M4.55 11.45L3.2 12.8"/>
+        <!-- Sliders, not a gear: eight rays around a circle is a brightness
+             control to every eye that has seen one, and a 16px gear's teeth
+             turn to mush at this stroke width. -->
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round">
+          <path d="M1.6 4h6.2M12 4h2.4M1.6 8h1.6M7.4 8h7M1.6 12h7.2M13 12h1.4"/>
+          <circle cx="9.9" cy="4" r="1.7"/>
+          <circle cx="5.3" cy="8" r="1.7"/>
+          <circle cx="10.9" cy="12" r="1.7"/>
         </svg>
       </button>
     </div>
@@ -462,28 +478,12 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
           <div class="row-sub">Run it full screen, offline, with its own icon</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
+
+      <h2 class="set-head">The ledger</h2>
       <button class="row nav" type="button" data-go="add">
         <div class="row-main">
           <div class="row-label">Add a holding</div>
-          <div class="row-sub">An amount, a metal, cash, or a repeat buy</div>
-        </div><span class="chev" aria-hidden="true">›</span>
-      </button>
-      <button class="row nav" type="button" data-go="priv">
-        <div class="row-main">
-          <div class="row-label">Privacy</div>
-          <div class="row-sub" id="privSummary">What leaves this device</div>
-        </div><span class="chev" aria-hidden="true">›</span>
-      </button>
-      <button class="row nav" type="button" data-go="look">
-        <div class="row-main">
-          <div class="row-label">Appearance</div>
-          <div class="row-sub" id="lookSummary">Dark</div>
-        </div><span class="chev" aria-hidden="true">›</span>
-      </button>
-      <button class="row nav" type="button" data-go="cur">
-        <div class="row-main">
-          <div class="row-label">Currency</div>
-          <div class="row-sub" id="curSummary">GBP</div>
+          <div class="row-sub">Coin, metal, cash or a repeat buy</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
       <button class="row nav" type="button" data-go="stack">
@@ -492,17 +492,39 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
           <div class="row-sub" id="stackSummary">Sats stacked, measured on the 21st</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
+
+      <h2 class="set-head">How it reads</h2>
+      <button class="row nav" type="button" data-go="cur">
+        <div class="row-main">
+          <div class="row-label">Currency</div>
+          <div class="row-sub" id="curSummary">GBP</div>
+        </div><span class="chev" aria-hidden="true">›</span>
+      </button>
       <button class="row nav" type="button" data-go="spend">
         <div class="row-main">
           <div class="row-label">Living costs</div>
-          <div class="row-sub" id="spendSummary">Set this to price your stack in months</div>
+          <div class="row-sub" id="spendSummary">Not set — needed for MONTHS</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
       <button class="row nav" type="button" data-go="own">
         <div class="row-main">
           <div class="row-label">Your own unit</div>
-          <div class="row-sub" id="ownSummary">Price your stack in anything you can put a price on</div>
-        </div>
+          <div class="row-sub" id="ownSummary">Not set — a thing you buy, as a unit</div>
+        </div><span class="chev" aria-hidden="true">›</span>
+      </button>
+      <button class="row nav" type="button" data-go="look">
+        <div class="row-main">
+          <div class="row-label">Appearance</div>
+          <div class="row-sub" id="lookSummary">Dark</div>
+        </div><span class="chev" aria-hidden="true">›</span>
+      </button>
+
+      <h2 class="set-head">This device</h2>
+      <button class="row nav" type="button" data-go="priv">
+        <div class="row-main">
+          <div class="row-label">Privacy</div>
+          <div class="row-sub" id="privSummary">What leaves this device</div>
+        </div><span class="chev" aria-hidden="true">›</span>
       </button>
       <button class="row nav" type="button" data-go="data">
         <div class="row-main">
@@ -513,13 +535,21 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       <button class="row nav" type="button" data-go="diag">
         <div class="row-main">
           <div class="row-label">Diagnostics</div>
-          <div class="row-sub">Check the install, offline cache and storage</div>
+          <div class="row-sub">Install, offline cache and storage</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
+
+      <h2 class="set-head">About</h2>
+      <a class="row nav" href="./guide.html">
+        <div class="row-main">
+          <div class="row-label">What this is</div>
+          <div class="row-sub">A short guide to using it</div>
+        </div><span class="chev" aria-hidden="true">›</span>
+      </a>
       <button class="row nav" type="button" data-go="about">
         <div class="row-main">
           <div class="row-label">How this works</div>
-          <div class="row-sub">What leaves this device, and what HODL’D cannot do</div>
+          <div class="row-sub">What it does, and what it cannot</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
     </div>
@@ -2019,10 +2049,10 @@ function render(){
     b.setAttribute('aria-pressed', String(b.dataset.cur === state.cur)));
   $('#spendSummary').textContent = state.spend
     ? money(state.spend.amount, state.spend.cur)+' a month'
-    : 'Set this to price your stack in months';
+    : 'Not set \u2014 needed for MONTHS';
   $('#ownSummary').textContent = state.custom
     ? money(state.custom.amount, state.custom.cur)+' a '+state.custom.name.replace(/s$/,'')
-    : 'Price your stack in anything you can put a price on';
+    : 'Not set \u2014 a thing you buy, as a unit';
   $('#btcTot').textContent = coinFmt(btcAmt,8);
   $('#xmrTot').textContent = coinFmt(xmrAmt,6);
 
@@ -2112,7 +2142,9 @@ function render(){
   if(!state.holdings.length){
     led.innerHTML = '<div class="group"><div class="plate"><p class="empty">Nothing tallied yet.'+
       '<br>Add a balance you already know, or set up a repeat buy.'+
-      '<br><button type="button" id="emptyAdd">Add a holding</button></p></div></div>';
+      '<br><button type="button" id="emptyAdd">Add a holding</button>'+
+      '<br><a class="empty-link" href="./guide.html">or read what this is first</a>'+
+      '</p></div></div>';
     $('#emptyAdd').onclick = () => goto('add');
   } else {
     ['BTC','XMR','CASH'].forEach(asset => {

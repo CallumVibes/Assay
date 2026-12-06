@@ -20,9 +20,10 @@ Run the app in real Chrome via Playwright, against mocked upstreams.
 - `run5.js` — light as the default, auto following the phone, and a live
               contrast sweep of every rendered label in both themes.
 - `run6.js` — the backup nudge appearing and staying quiet, notes rotating
-              on every open, tap targets at 360px, and the update prompt.
+              on every open, tap targets at 360px, the update prompt, the
+              guide being reachable, and Settings staying grouped.
 - `run7.js` — proof that holdings exist in exactly one storage key and
               nowhere else, and that erase actually erases.
 - `checkhtml.py` — escape sequences left as literal text, and tag balance.
 
-213 assertions. Every one must pass before a push.
+220 assertions. Every one must pass before a push.

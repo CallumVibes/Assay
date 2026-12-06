@@ -115,6 +115,34 @@ console.log('\n[17] update signal');
   await ctx.close();
 }
 
+{
+  /* The guide is only useful if a new user trips over it. */
+  const {ctx,page,errs} = await fresh(browser, {v:4,holdings:[],stack:{marks:[]}});
+  await page.waitForTimeout(300);
+  t('the empty ledger offers the guide',
+    /read what this is/.test(await page.textContent('.empty-link')));
+  await page.click('#settingsBtn');
+  await page.waitForTimeout(200);
+  const labels = await page.$$eval('#panelSettings .row .row-label', e=>e.map(x=>x.textContent));
+  t('settings lists it', labels.indexOf('What this is') > -1, labels.join(','));
+  const heads = await page.$$eval('.set-head', e=>e.map(x=>x.textContent));
+  t('settings is grouped, not one long stack', heads.length===4, heads.join(','));
+  t('every row sits under a heading',
+    await page.evaluate(()=>[...document.querySelectorAll('#panelSettings .row')]
+      .filter(r=>r.id!=='installRow')
+      .every(r=>{ let p=r.previousElementSibling;
+        while(p && !p.classList.contains('set-head')) p=p.previousElementSibling;
+        return !!p; })));
+  t('the settings icon is not a sun',
+    await page.evaluate(()=>{ const s=document.querySelector('#settingsBtn svg');
+      return s.querySelectorAll('circle').length===3; }));
+  await page.click('a.row[href="./guide.html"]');
+  await page.waitForTimeout(500);
+  t('and it goes somewhere real', /how to use it/.test(await page.title()), await page.title());
+  t('guide links are clean', errs.length===0, errs.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 const bad = results.filter(r=>!r.pass);
 console.log('\n'+(bad.length? bad.length+' FAILED of '+results.length : 'all '+results.length+' passed'));
