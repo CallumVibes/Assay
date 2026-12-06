@@ -487,9 +487,15 @@ What portion of the 21,000,000 you hold sits beside the total, always, and is
 not one of the units you can pick. It was a unit first, which was wrong twice
 over: it put a fixed fact behind a choice, and pricing Monero in it produced a
 figure answering no question anyone had asked. It is Bitcoin-only, computed
-from the ledger with no rate and no request, and written as ppb, ppm or a
-percentage depending on size, because `0.00000055%` is not a figure anyone can
-read. An old `share` unit setting falls back to the currency on load.
+from the ledger with no rate and no request.
+
+It is always a percentage. Parts per billion were tried first and were more
+compact, but a unit that has to be explained has failed, and the first person
+to see it asked what it meant. The decimals scale instead: three significant
+figures, so `0.000000548%` keeps its digits where `0.00%` would say nothing.
+`toPrecision` is no help down there — it returns `5.48e-7`, which is the same
+problem wearing a hat. An old `share` unit setting falls back to the currency
+on load.
 
 ### A unit that needs no price
 

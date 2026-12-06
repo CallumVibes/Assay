@@ -251,16 +251,16 @@ console.log('\n[6] the supply fixture, and a unit you name');
     shape.join(' '));
   t('a unit you name is offered', opts.includes('custom'), opts.join(','));
 
-  // 0.115 of 21,000,000 is 5.48 parts per billion of the whole supply
+  // 0.115 of 21,000,000, as a percentage, to three significant figures
   const slice = (await page.textContent('#supplyFig')).trim();
-  t('the supply slice sits on the total card', /^5\.48 ppb$/.test(slice), slice);
+  t('the supply slice sits on the total card', slice==='0.000000548%', slice);
   t('and says what it is of', /of 21M/.test(await page.textContent('#supply')));
 
   // it is a fixture, so the unit above it changes nothing about it
   await page.selectOption('#cur','xau');
   await page.waitForTimeout(250);
   t('priced in gold it is unchanged',
-    (await page.textContent('#supplyFig')).trim()==='5.48 ppb');
+    (await page.textContent('#supplyFig')).trim()==='0.000000548%');
   await page.selectOption('#cur','');
   await page.waitForTimeout(200);
 
@@ -275,10 +275,24 @@ console.log('\n[6] the supply fixture, and a unit you name');
     }
     return out;
   });
-  t('21 BTC is a part per million', /^1\.00 ppm$/.test(sized.ppm), sized.ppm);
-  t('a big holder sees a percentage', /^1\.19%$/.test(sized.pct), sized.pct);
-  t('a percentage is written without a gap', !/ %/.test(sized.pct), sized.pct);
+  t('a tiny stack keeps three figures, not 0.00%', sized.ppb==='0.000000548%', sized.ppb);
+  t('21 BTC reads the same way', sized.ppm==='0.000100%', sized.ppm);
+  t('a big holder gets a plain percentage', sized.pct==='1.19%', sized.pct);
+  t('it is always a percentage, never ppb or ppm',
+    !/pp[bm]/.test(sized.ppb+sized.ppm+sized.pct));
   t('and no bitcoin means no slice shown', sized.none==='(hidden)', sized.none);
+  // the longest figure a real stack produces must not shove the total about
+  const fit = await page.evaluate(()=>{
+    state.holdings=[{id:'s',asset:'BTC',type:'manual',label:'S',amount:0.00021}];
+    render();
+    const row=document.querySelector('.fiat-row').getBoundingClientRect();
+    const sup=document.querySelector('#supply').getBoundingClientRect();
+    const fia=document.querySelector('#fiat').getBoundingClientRect();
+    return { over: sup.right > row.right+1, clash: sup.left < fia.right-1,
+             scroll: document.documentElement.scrollWidth > window.innerWidth+1 };
+  });
+  t('the longest slice still fits beside the total',
+    !fit.over && !fit.clash && !fit.scroll, JSON.stringify(fit));
   await page.reload({waitUntil:'networkidle'});
   await page.waitForTimeout(350);
 
@@ -334,7 +348,7 @@ console.log('\n[6] the supply fixture, and a unit you name');
   t('a unit you named survives a cold boot with no network',
     opts.includes('custom'), opts.join(','));
   t('the supply slice needs no network either',
-    /^5\.48 ppb$/.test((await page.textContent('#supplyFig')).trim()),
+    (await page.textContent('#supplyFig')).trim()==='0.000000548%',
     await page.textContent('#supplyFig'));
   t('a saved unit of supply falls back to the currency, not to nothing',
     (await page.inputValue('#cur'))==='', await page.inputValue('#cur'));

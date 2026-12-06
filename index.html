@@ -1104,12 +1104,13 @@ const UNITS = ['sats','xau','xag','months','custom'];   /* not currencies */
 const SUPPLY_BTC = 21e6;
 function supplyText(btc){
   if(!(btc > 0)) return null;
-  const ppb = btc/SUPPLY_BTC*1e9;
-  const p = ppb >= 1e7 ? { v:ppb/1e7, dp:2, u:'%' }
-          : ppb >= 1e3 ? { v:ppb/1e3, dp:(ppb >= 1e5 ? 1 : 2), u:'ppm' }
-          : { v:ppb, dp:(ppb >= 100 ? 1 : 2), u:'ppb' };
-  return p.v.toLocaleString('en-GB',{minimumFractionDigits:p.dp,maximumFractionDigits:p.dp})+
-    (p.u === '%' ? '' : ' ')+p.u;
+  const pct = btc/SUPPLY_BTC*100;
+  /* Always a percentage, because ppb and ppm have to be explained and a
+     percentage does not. Three significant figures, so a small stack keeps
+     its digits instead of rounding away to 0.00%. toPrecision would hand
+     back 5.48e-7 down here, which is the same problem wearing a hat. */
+  const dp = Math.min(12, Math.max(2, 2 - Math.floor(Math.log10(pct))));
+  return pct.toFixed(dp)+'%';
 }
 const isUnit = v => UNITS.indexOf(v) > -1;
 const isFiat = v => FIATS.indexOf(v) > -1;
