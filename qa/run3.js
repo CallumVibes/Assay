@@ -50,8 +50,9 @@ console.log('\n[8] privacy, after hardening');
     const m=document.querySelector('meta[http-equiv="Content-Security-Policy"]');
     return m?m.getAttribute('content'):null; });
   t('a content policy is present', !!csp);
-  t('connect-src is locked to the two apis',
-    /connect-src 'self' https:\/\/api\.coingecko\.com https:\/\/mempool\.space;/.test(csp||''), csp);
+  t('connect-src is locked to the price api alone',
+    /connect-src 'self' https:\/\/api\.coingecko\.com;/.test(csp||''), csp);
+  t('no chain host is reachable', !/mempool|esplora/.test(csp||''), csp);
   t('no font host while fonts are off', !/fonts\.g/.test(csp||''), csp);
   t('default-src is none', /default-src 'none'/.test(csp||''));
   t('object and base locked', /object-src 'none'/.test(csp||'') && /base-uri 'none'/.test(csp||''));
@@ -76,16 +77,13 @@ console.log('\n[9] the policy actually blocks exfiltration');
   await ctx.close();
 }
 
-console.log('\n[10] your own node');
+console.log('\n[10] a node setting left over from an older install');
 {
   const ctx = await browser.newContext();
   const seen=[];
   await ctx.route('**/*', async r => {
     const u=r.request().url();
     if(!u.startsWith('http://localhost')) seen.push(u);
-    if(u.includes('umbrel.local')) return r.fulfill({json:{
-      chain_stats:{funded_txo_sum:777000,spent_txo_sum:0,tx_count:3},
-      mempool_stats:{funded_txo_sum:0,spent_txo_sum:0,tx_count:0}}});
     if(u.includes('coingecko')) return r.fulfill({json:require('./harness').PRICES});
     if(u.startsWith('http://localhost')) return r.continue();
     return r.abort();
@@ -93,22 +91,21 @@ console.log('\n[10] your own node');
   const page = await ctx.newPage();
   const errs=[]; page.on('pageerror',e=>errs.push(e.message));
   const j = JSON.parse(JSON.stringify(JOURNEY));
-  j.node = 'https://umbrel.local/api';
+  j.node = 'https://umbrel.local/api';          /* saved before watching was cut */
   await page.addInitScript(s=>localStorage.setItem('assay:v1',s), JSON.stringify(j));
   await page.goto('http://localhost:8731/index.html',{waitUntil:'networkidle'});
   await page.waitForTimeout(900);
-  t('address goes to the chosen node', seen.some(u=>u.includes('umbrel.local')),
-    seen.join(' '));
-  t('mempool.space never contacted', !seen.some(u=>u.includes('mempool.space')),
-    seen.filter(u=>u.includes('mempool')).join(' '));
+  t('the old node is never contacted', !seen.some(u=>u.includes('umbrel.local')), seen.join(' '));
+  t('no chain host is contacted', !seen.some(u=>u.includes('mempool')), seen.join(' '));
   const csp = await page.evaluate(()=>document.querySelector('meta[http-equiv="Content-Security-Policy"]').getAttribute('content'));
-  t('policy admits only that one extra host', csp.includes('https://umbrel.local'), csp);
-  t('and nothing beyond its origin', !csp.includes('umbrel.local/api'), csp);
-  t('own-node run is clean', errs.length===0, errs.join(' | '));
+  t('it cannot widen the policy', !csp.includes('umbrel.local'), csp);
+  t('the stale setting is dropped from storage',
+    !(await page.evaluate(()=>localStorage.getItem('assay:v1'))).includes('umbrel.local'));
+  t('an old install still boots clean', errs.length===0, errs.join(' | '));
   await ctx.close();
 }
 
-console.log('\n[11] a hostile node url cannot rewrite the policy');
+console.log('\n[11] no value in storage can rewrite the policy');
 for(const [name, bad] of [
   ['script injection',  "https://a.com/api\" onload=\"alert(1)"],
   ['policy escape',     "https://a.com;connect-src *"],
@@ -120,9 +117,6 @@ for(const [name, bad] of [
 ]){
   const ctx = await browser.newContext();
   await ctx.route('**/api.coingecko.com/**', r=>r.fulfill({json:require('./harness').PRICES}));
-  await ctx.route('**/mempool.space/**', r=>r.fulfill({json:{
-    chain_stats:{funded_txo_sum:0,spent_txo_sum:0,tx_count:0},
-    mempool_stats:{funded_txo_sum:0,spent_txo_sum:0,tx_count:0}}}));
   const page = await ctx.newPage();
   const errs=[]; page.on('pageerror',e=>errs.push(e.message));
   await page.addInitScript(s=>localStorage.setItem('assay:v1',s),
@@ -132,7 +126,9 @@ for(const [name, bad] of [
   const csp = await page.evaluate(()=>{
     const m=document.querySelector('meta[http-equiv="Content-Security-Policy"]');
     return m?m.getAttribute('content'):''; });
-  const clean = /connect-src 'self' https:\/\/api\.coingecko\.com https:\/\/mempool\.space;/.test(csp)
+  /* The policy is now fixed in the markup, so no stored string reaches it
+     at all \u2014 which is the strongest form this assertion can take. */
+  const clean = /connect-src 'self' https:\/\/api\.coingecko\.com;/.test(csp)
              && !csp.includes('*') && !csp.includes('<');
   t('rejected: '+name, clean && errs.length===0, csp.slice(0,120));
   await ctx.close();

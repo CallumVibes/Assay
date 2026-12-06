@@ -1,8 +1,9 @@
 # HODL’D
 
-A watch-only tally of the Bitcoin and Monero you hold across every wallet.
-Type in the amounts you know, paste in Bitcoin addresses you want watched, and
-see one total. It cannot generate a seed, hold a key, or sign anything.
+A private tally of the Bitcoin, Monero, metal and cash you hold across every
+wallet, drawer and account. Type in the amounts you know and see one total. It
+cannot generate a seed, hold a key, or sign anything — and it never asks the
+chain, or anyone else, what you hold.
 
 ## Layout
 
@@ -92,8 +93,7 @@ the resulting balance before you commit.
 
 Adding on the Add-a-holding screen with a label that already exists does the
 same thing rather than creating a duplicate row — it asks first, showing the
-current figure and what it would become. Doing this to a watched wallet is
-refused, since that balance comes from the chain.
+current figure and what it would become.
 
 Sats need no price, so top-ups work offline.
 
@@ -206,7 +206,7 @@ A few deliberate choices:
 - **The first mark is a baseline**, since there is no history to compare
   against. If you know what you held on that date, correct it in Settings.
 - It measures what the ledger says, so adding a wallet you already owned counts
-  as a gain and spending from a watched address counts as a loss. Repeat buys
+  as a gain and correcting a figure downward counts as a loss. Repeat buys
   are included at their estimate, and the card says how much of the figure
   that is.
 
@@ -294,18 +294,21 @@ What does leave, and why:
 
 | What | Where | Why it is unavoidable |
 |---|---|---|
-| Watched addresses | mempool.space, or your own node | Reading a balance off the chain means telling someone which address to read |
 | Prices | CoinGecko | The request is identical for every user and carries nothing of yours |
 
-**Point it at your own node** under Settings → Privacy — Umbrel, Start9 or a
-bare mempool install all serve the same API — and no third party sees an
-address at all. The first time an address is added without one, the app says
-plainly what is about to be sent and to whom.
+That is the whole table, and it used to be longer.
 
-Both services still see your IP. No app on a phone can hide that; a VPN or Tor
-is the answer, and your own node removes the address lookups entirely.
+**Address watching is gone.** HODL’D could read balances off the chain, which
+meant handing your addresses to whoever reads it — they then knew the
+addresses, that you asked about them, and that they belong to one person.
+Pointing it at your own node fixed that, for the few people who run one.
+Nothing made it true for everyone, so the feature was removed rather than
+documented. Every figure on the ledger is now one you typed.
 
-Two leaks found by testing and closed:
+CoinGecko still sees your IP. No app on a phone can hide that, and a price
+request is the only one made; a VPN or Tor is the answer if that matters.
+
+Three leaks found by testing and closed:
 
 - **Web fonts are gone.** They were fetched from Google on every cold load —
   the only request this app made that had nothing to do with money, and it
@@ -316,19 +319,19 @@ Two leaks found by testing and closed:
 - **The price-history request** carried `days=` computed from your exact first
   purchase date, pinpointing the day you started stacking. It is now rounded
   to a coarse step, so the same request covers thousands of people.
+- **Address lookups**, described above, which is the one that took a feature
+  with it.
 
-### The page can only reach three hosts
+### The page can only reach one host
 
-A content policy is written at boot — not static, so a node of your own can be
-admitted without opening the door generally. `default-src 'none'`,
-`connect-src` limited to CoinGecko, mempool.space and the node you name.
-Tested: a `fetch` to any other host is blocked, and so is an image beacon. Even
-a flaw in this app has nowhere to send anything.
-
-The node URL is matched against a strict pattern before it reaches the policy.
-Seven attempts to break out of it through that field — quote escapes, a second
-`connect-src`, `javascript:`, `data:`, plain http, an overlong host — are in
-the test suite.
+The content policy is fixed in the markup: `default-src 'none'`, `connect-src`
+limited to CoinGecko and nothing else. It used to be written at boot so that a
+node of your own could be admitted, which meant a value in storage could
+influence it; with watching gone there is nothing left to admit, so it is
+static again. Tested: a `fetch` to any other host is blocked, so is an image
+beacon, and seven hostile values left in the old node field — quote escapes, a
+second `connect-src`, `javascript:`, `data:`, plain http, an overlong host —
+cannot touch the policy, because nothing can.
 
 ## It asks you to back up
 
@@ -341,13 +344,13 @@ and snoozes the prompt for thirty days; saving a backup clears the snooze.
 ## Backups are encrypted
 
 The backup file is the most revealing thing this app produces: every amount,
-every watched address, every label. The addresses are the worst of it — they
-are permanent, and anyone who reads one can follow it on the chain for good.
+every balance, every label — the whole picture of what you hold in one
+readable place, and the only part of the ledger that ever leaves the device.
 
 So "Save a backup" asks for a passphrase and writes AES-GCM-256, with the key
 stretched by PBKDF2-SHA256 at 600,000 iterations (OWASP's figure) over a
 random 16-byte salt and a fresh 12-byte IV. Nothing but the envelope is
-readable: the test suite greps the file for a known amount, address, label and
+readable: the test suite greps the file for a known amount, label, balance and
 sat count and fails if any appears. GCM authenticates, so a tampered file is
 refused rather than silently mis-decrypted.
 
@@ -365,8 +368,9 @@ what gets locked.
 
 Restoring a file written long ago brings back what was true then:
 
-- **Typed amounts and cash** come back frozen at that date.
-- **Watched addresses** refresh from the chain, so those are current.
+- **Typed amounts, cash and metal** come back frozen at that date — though
+  metal and cash are revalued at today's price, since only the weight and the
+  balance are stored.
 - **Repeat buys** are the sharp edge: the schedule keeps accruing from the
   date in the file, so a year-old backup invents a year of buying that may
   never have happened.
@@ -405,7 +409,7 @@ install.
 `localStorage`, under the key `assay:v1`, on the device only. It survives
 refreshes, reboots and closing the app. It does **not** sync between devices,
 and it goes if you clear site data or delete the installed app. Use "Save a
-backup" — it writes a JSON file with your amounts and watched addresses.
+backup" — it writes a JSON file with every amount and balance on the ledger.
 
 The app also calls `navigator.storage.persist()` to ask the browser not to
 evict that data. Without it, Chrome can clear storage under pressure and iOS
@@ -430,9 +434,6 @@ edit or remove individual schedules.
 Folding a repeat buy into a **typed amount** converts that holding: the figure
 you typed becomes the confirmed base as of today, and only buys from today
 onward are added on top, so a schedule that started months ago doesn't get
-counted twice. Folding into a **watched wallet** is refused — the chain
-balance already includes anything that landed there.
-
 It is still an estimate, and the app says so — the row is tagged `est.`, the
 amount carries a `~`, and the total states how much of it is estimated. Fees
 and the exact time of day will make the real figure drift, so open the row and
@@ -449,10 +450,10 @@ at the date you stopped.
 ### Prices merge, never replace
 
 New figures are folded over the existing price table rather than swapping it
-out. This matters because the fallback source (mempool.space) only knows
-GBP/USD/EUR: replacing wholesale wiped the gold, silver and sats rates, and
-since the picker only offers units it has a price for, those options silently
-disappeared from the app.
+out. This matters because a partial answer — one that knows GBP/USD/EUR and
+nothing else — wiped the gold, silver and sats rates when it replaced the
+table wholesale, and since the picker only offers units it has a price for,
+those options silently disappeared from the app.
 
 The price call is also throttled to once every 45 seconds unless you press
 refresh yourself. A single refresh can already mean a price call, a changes
@@ -478,50 +479,55 @@ six places once; that is how a list drifts out of step with itself.
 
 ### Schema
 
-Stored state is version 4. A v1 record held one `address` per watched holding;
-v2 holds an `addresses` array so one wallet can span many. v3 adds `dca`
-holdings and a cached `history` of daily prices. v4 moves the schedule fields
-into a `schedules` array so one holding can have several. Old records and old backup
-files migrate automatically on load.
+Stored state is version 4. A v1 record held one `address` per watched holding
+and v2 an `addresses` array; both are now folded down to a typed amount
+carrying whatever the wallet last reported, since watching is gone. v3 adds
+`dca` holdings and a cached `history` of daily prices. v4 moves the schedule
+fields into a `schedules` array so one holding can have several. A `metal`
+holding stores its weight in troy ounces, with `unit` remembering what it was
+typed in and `cur` holding `xau` or `xag`. Old records and old backup files
+migrate automatically on load.
 
 ## What talks to the network
 
 | Call | Goes to | Cached? |
 |---|---|---|
-| Address balance | `mempool.space/api/address/{addr}` | never |
-| Prices | CoinGecko, falling back to mempool.space for BTC | never; last values kept on device |
-| Daily price history | CoinGecko `market_chart`, only if a repeat buy exists | yes, on device; only the missing tail is fetched |
-| App shell, icons, fonts | this origin + Google Fonts | yes, by the service worker |
+| Prices | CoinGecko `simple/price` | never; last values kept on device |
+| 24h–1y changes | CoinGecko `coins/markets`, per currency on screen | never |
+| Daily price history | CoinGecko `market_chart`, only if a repeat buy or a dated balance exists | yes, on device; only the missing tail is fetched |
+| App shell and icons | this origin | yes, by the service worker |
 
-Balances and prices are deliberately never served from the cache. Offline, the
-app shows the last figures it saved and marks them as stale rather than
-pretending they're current.
+That is the entire list. Prices are deliberately never served from the cache.
+Offline, the app shows the last figures it saved and marks them as stale
+rather than pretending they're current.
 
-Watched addresses are visible to mempool.space. To avoid that, run your own
-mempool instance and change the `MEMPOOL` constant in `index.html`.
+## Metal
 
-## Monero
+Gold and silver are held by weight, entered in troy ounces, grams or
+kilograms and stored in ounces so the unit you type in is a view rather than
+the record. They sit with cash in the ledger, because both are things you hold
+that are not a coin, and both are priced by rate rather than by coin price.
+Rates come from the same CoinGecko call the rest of the app already makes, so
+metal costs no extra request. Give a holding a date and it shows what buying
+Bitcoin instead would have done, the same comparison cash gets.
 
-There is no address lookup. Stealth addresses mean an XMR address exposes
-nothing publicly, and reading a balance needs your private view key — which
-this app will never ask for. Monero amounts are typed by hand.
+Priced in GOLD, a gold holding shows its weight and no second line — the same
+rule that stops a Bitcoin row restating itself in sats.
 
-## Multi-address wallets
+## Monero and addresses
 
-One watched holding can hold any number of addresses; their balances are
-summed and shown as a single row. Paste them one per line when adding, or tap
-a row to add and remove them later. Lookups run three at a time to stay under
-mempool.space's rate limit.
-
-Movement is tracked per address: whichever one moves flags the whole wallet,
-and the row tells you how many of them changed.
+Neither is looked up. Monero never could be — stealth addresses mean an XMR
+address exposes nothing publicly, and reading a balance needs your private
+view key, which this app will never ask for. Bitcoin now works the same way,
+by choice rather than by cryptography: see the privacy section above. Every
+amount here is typed.
 
 ## Bitcoin xpubs
 
-Deliberately not supported. Deriving addresses client-side needs a bundled
-crypto library, and an extended public key sitting in browser storage exposes
-every address in that wallet, past and future — a worse thing to leak than a
-list of individual addresses. Pasting one is rejected with an explanation.
+Deliberately not supported, and now moot. Deriving addresses client-side needs
+a bundled crypto library, and an extended public key sitting in browser
+storage exposes every address in that wallet, past and future. There is
+nothing for the app to do with one.
 
 ## When the PWA misbehaves
 

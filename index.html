@@ -4,33 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HODL’D — what you hold</title>
-<meta name="description" content="A watch-only tally of the Bitcoin and Monero you hold across every wallet.">
+<meta name="description" content="A private tally of the Bitcoin, Monero, metal and cash you hold.">
 <meta name="referrer" content="no-referrer">
-<script>
-/* The policy is written here rather than sitting static, so that a node
-   of your own can be allowed without opening connect-src to the web.
-   Everything else stays shut: an injected script has nowhere to send
-   anything, because no other host is reachable at all. */
-(function(){
-  var saved = {};
-  try{ saved = JSON.parse(localStorage.getItem('assay:v1') || '{}'); }catch(e){}
-  var node = '';
-  if(typeof saved.node === 'string'){
-    var v = saved.node.trim().replace(/\/+$/, '');
-    if(/^https:\/\/[A-Za-z0-9._~-]+(:\d{1,5})?(\/[A-Za-z0-9._~\/-]*)?$/.test(v) && v.length <= 200){
-      node = ' ' + v.split('/').slice(0,3).join('/');
-    }
-  }
-  document.write('<meta http-equiv="Content-Security-Policy" content="' +
-    "default-src 'none';" +
-    "script-src 'self' 'unsafe-inline';" +
-    "style-src 'self' 'unsafe-inline';" +
-    "font-src 'self';" +
-    "img-src 'self' data:;" +
-    "connect-src 'self' https://api.coingecko.com https://mempool.space" + node + ';' +
-    "manifest-src 'self';base-uri 'none';form-action 'none';object-src 'none'" + '">');
-})();
-</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' data:;connect-src 'self' https://api.coingecko.com;manifest-src 'self';base-uri 'none';form-action 'none';object-src 'none'">
+<!-- One host, fixed at build time. Nothing the app can be made to do reaches
+     anywhere else: prices are the only request it makes. -->
 
 <script>
 /* Set the theme before anything paints: reading it after the first render
@@ -208,7 +186,6 @@ body.locked{overflow:hidden}
 .btc .row{border-left-color:var(--brass-lo)}
 .xmr .row{border-left-color:var(--patina-lo)}
 .row:hover,.row:focus-visible{border-color:var(--brass-lo)}
-.row.moved{border-color:var(--oxide);background:var(--alert-bg)}
 .row-main{flex:1;min-width:0}
 .row-label{font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:7px}
 .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
@@ -333,20 +310,6 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .sheet-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .sheet-head h3{flex:1;font-size:11.5px;font-weight:600;letter-spacing:.2em;
   text-transform:uppercase;color:var(--mute)}
-.addr-list{margin-bottom:10px}
-.addr{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--ink);
-  border:1px solid var(--rule);border-radius:3px;margin-bottom:6px}
-.addr.moved{border-color:var(--oxide)}
-.addr-main{flex:1;min-width:0}
-.addr code{display:block;font-family:var(--mono);font-size:11.5px;color:var(--bone);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.addr small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:2px}
-.addr small.alert{color:var(--oxide)}
-.addr-amt{font-family:var(--mono);font-size:12px;color:var(--brass);
-  font-variant-numeric:tabular-nums;flex:0 0 auto}
-.addr-x{background:none;border:0;color:var(--mute);font-size:19px;line-height:1;
-  cursor:pointer;padding:10px 4px 10px 10px;font-family:var(--mono);flex:0 0 auto}
-.addr-x:hover,.addr-x:focus-visible{color:var(--oxide)}
 .sheet-actions{display:flex;gap:8px;margin-top:16px}
 .sheet-actions .submit{margin-top:0;flex:2}
 .sheet-actions .ghost{flex:1}
@@ -411,7 +374,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .notes p+p{margin-top:9px}
 .notes b{color:var(--bone);font-weight:600}
 .hidden{display:none !important}
-.masked .fiat,.masked .row-amt,.masked .coinline,.masked .tot,.masked .addr-amt{filter:blur(9px)}
+.masked .fiat,.masked .row-amt,.masked .coinline,.masked .tot{filter:blur(9px)}
 :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
@@ -427,7 +390,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     </div>
     <div class="tools">
       <button class="icon-btn" id="maskBtn" title="Hide figures" aria-label="Hide figures">◍</button>
-      <button class="icon-btn" id="refreshBtn" title="Refresh" aria-label="Refresh prices and watched addresses">
+      <button class="icon-btn" id="refreshBtn" title="Refresh" aria-label="Refresh prices">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
           <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 1.9v2.7h-2.7"/>
         </svg>
@@ -502,7 +465,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       <button class="row nav" type="button" data-go="add">
         <div class="row-main">
           <div class="row-label">Add a holding</div>
-          <div class="row-sub">An amount, watched addresses, or a repeat buy</div>
+          <div class="row-sub">An amount, a metal, cash, or a repeat buy</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
       <button class="row nav" type="button" data-go="priv">
@@ -560,11 +523,11 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <div class="seg" id="assetSeg">
       <button data-asset="BTC" aria-pressed="true">Bitcoin</button>
       <button data-asset="XMR" aria-pressed="false">Monero</button>
+      <button data-asset="METAL" aria-pressed="false">Metal</button>
       <button data-asset="CASH" aria-pressed="false">Cash</button>
     </div>
     <div class="seg pat" id="modeSeg">
       <button data-mode="manual" aria-pressed="true">Amount</button>
-      <button data-mode="watch" aria-pressed="false">Addresses</button>
       <button data-mode="dca" aria-pressed="false">Repeat buy</button>
     </div>
     <label class="fld"><span>Label</span>
@@ -576,10 +539,6 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <input type="text" id="fAmount" inputmode="decimal" placeholder="0.0000" autocomplete="off">
       </div>
       <p class="conv" id="fConv"></p>
-    </label>
-    <label class="fld hidden" id="wrapAddr">
-      <span>Public Bitcoin addresses <em>— one per line, they'll be summed</em></span>
-      <textarea id="fAddr" placeholder="bc1&#8230;&#10;bc1&#8230;" autocomplete="off" spellcheck="false"></textarea>
     </label>
     <div class="hidden" id="wrapDca">
       <div class="two">
@@ -607,6 +566,29 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
           <input type="text" id="fDcaFee" inputmode="decimal" placeholder="0">
         </label>
       </div>
+    </div>
+    <div class="hidden" id="wrapMetal">
+      <div class="seg pat" id="metalSeg">
+        <button data-metal="xau" aria-pressed="true">Gold</button>
+        <button data-metal="xag" aria-pressed="false">Silver</button>
+      </div>
+      <label class="fld"><span>How much you hold</span>
+        <div class="inline">
+          <select class="picker" id="fMetalUnit" aria-label="Weight">
+            <option value="ozt">ozt</option>
+            <option value="g">g</option>
+            <option value="kg">kg</option>
+          </select>
+          <input type="text" id="fMetalAmt" inputmode="decimal" placeholder="2" autocomplete="off">
+        </div>
+        <p class="conv" id="fMetalConv"></p>
+      </label>
+      <label class="fld"><span>Held since <em>optional</em></span>
+        <input type="date" id="fMetalSince">
+      </label>
+      <p class="conv">Weight, not spot value — the price is looked up, so the figure
+        moves on its own. A date lets HODL’D show what buying Bitcoin instead would
+        have done.</p>
     </div>
     <div class="hidden" id="wrapCash">
       <label class="fld"><span>Balance</span>
@@ -640,21 +622,13 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         checked by a test that reads every outbound byte and fails if one of them appears.</p>
 
       <div class="settle" style="margin-bottom:16px">
-        <p><b>Watched addresses are the exception.</b> To read a balance off the chain,
-          the address has to be sent to whoever is reading the chain. By default that is
-          mempool.space, who then know your address, which addresses you asked about,
-          and that they belong to one person.</p>
-        <p style="margin-top:10px">Point this at a node of your own and nobody else sees
-          them. Umbrel, Start9 and a bare mempool install all serve the same API.</p>
-        <label class="fld" style="margin-bottom:10px"><span>Your own mempool or esplora API</span>
-          <input type="text" id="nodeUrl" inputmode="url" autocomplete="off"
-            spellcheck="false" placeholder="https://umbrel.local/api">
-        </label>
-        <div class="ghosts">
-          <button class="ghost brass" id="nodeSave">Use it</button>
-          <button class="ghost" id="nodeClear">Back to mempool.space</button>
-        </div>
-        <p class="msg" id="nodeMsg"></p>
+        <p><b>There is no exception.</b> HODL’D used to watch Bitcoin addresses, which
+          meant handing them to whoever reads the chain — they then knew your addresses,
+          that you asked about them, and that they belong to one person. No setting made
+          that true for most people, so the feature is gone.</p>
+        <p style="margin-top:10px">Nothing on the ledger is looked up. Balances are what
+          you typed. If you want a wallet watched for movement, do it in an app built for
+          that, where the trade is one you chose.</p>
       </div>
 
       <p class="notes" style="margin-bottom:12px"><b>It is in one place.</b> Everything you
@@ -663,18 +637,18 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         is checked by a test that searches every one of those for a known label and fails if
         it turns up anywhere but the one key. Settings → Your data erases it.</p>
       <p class="notes"><b>Prices</b> come from CoinGecko. That request is the same for every
-        user of this app and carries nothing of yours — no amounts, no addresses. The one
+        user of this app and carries nothing of yours — no amounts, no labels. The one
         thing it used to give away was how far back to fetch price history, which pinpointed
         the day you started a repeat buy; that is now rounded to a coarse step.</p>
-      <p class="notes" style="margin-top:12px"><b>Both services still see your IP address.</b>
-        No app running on your phone can hide that. A VPN or Tor is the answer, and running
-        your own node removes the address lookups entirely.</p>
+      <p class="notes" style="margin-top:12px"><b>CoinGecko still sees your IP address.</b>
+        No app running on your phone can hide that, and a price request is the only one
+        made. A VPN or Tor is the answer if that matters to you.</p>
       <p class="notes" style="margin-top:12px"><b>Backups are encrypted</b> with a passphrase
         you choose. The live ledger in storage is not: a passphrase to glance at a balance
         would defeat the app, so the file — the thing that leaves the device — is what is
         locked.</p>
-      <p class="notes" style="margin-top:12px">The page can only reach CoinGecko, mempool.space
-        and a node you name. That is enforced by the page's own content policy, so even a flaw
+      <p class="notes" style="margin-top:12px">The page can reach CoinGecko and nothing else.
+        That is enforced by the page's own content policy, fixed in the markup, so even a flaw
         in this app has nowhere to send anything.</p>
     </div>
 
@@ -747,8 +721,8 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <p class="msg" id="baseMsg"></p>
       </div>
       <p class="notes" style="margin-top:16px">It measures what the ledger says, so adding a
-        wallet you already owned counts as a gain, and a watched address you spend from counts
-        as a loss. Repeat buys are included at their estimate.</p>
+        wallet you already owned counts as a gain, and correcting a figure downward counts as
+        a loss. Repeat buys are included at their estimate.</p>
     </div>
 
     <div id="panelSpend" class="hidden">
@@ -782,8 +756,8 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 
     <div class="settle hidden" id="encBox">
       <p><b>Lock it with a passphrase.</b> The file holds every amount, every
-        watched address and every label. Addresses are the worst of it: they are
-        permanent, and anyone who reads one can follow it on the chain for good.</p>
+        balance and every label — the whole picture of what you hold, in one
+        readable place.</p>
       <label class="fld"><span>Passphrase</span>
         <input type="password" id="encPass" autocomplete="new-password">
       </label>
@@ -841,8 +815,8 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
     <div id="panelAbout" class="notes hidden">
 
     <p><b>Where it lives.</b> Everything you enter stays in this browser's storage on this device. There is no account and no server holding your figures. Clearing site data, or deleting the app, deletes them — so take a backup.</p>
-    <p><b>What leaves the device.</b> Only watched addresses. They're looked up on mempool.space, which means that server sees which addresses you asked about. Prices come from CoinGecko. Typed amounts are never sent anywhere.</p>
-    <p><b>Monero can't be watched by address.</b> Stealth addresses mean an XMR address reveals nothing publicly — reading a balance needs your private view key, which this app will never ask for. Enter Monero amounts by hand.</p>
+    <p><b>What leaves the device.</b> Nothing but a price request to CoinGecko, which is identical for every user of this app. No amount, label or address is ever sent anywhere.</p>
+    <p><b>Nothing is read off the chain.</b> HODL’D does not watch addresses. Every figure here is one you typed, which is why no address ever has to leave your phone.</p>
     <p><b>Never enter a seed phrase or private key here.</b> This app can only read public data. It cannot sign or send anything.</p>
     </div>
 
@@ -871,12 +845,26 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <p class="conv" id="eConv"></p>
       </label>
     </div>
-    <div class="hidden" id="eAddrWrap">
-      <label class="fld" style="margin-bottom:6px"><span id="eAddrCount">Addresses</span></label>
-      <div class="addr-list" id="eAddrList"></div>
-      <label class="fld"><span>Add another address <em>— one per line</em></span>
-        <textarea id="eAddrNew" placeholder="bc1&#8230;" autocomplete="off" spellcheck="false"></textarea>
+    <div class="hidden" id="eMetalWrap">
+      <div class="seg pat" id="eMetalSeg">
+        <button data-metal="xau" aria-pressed="true">Gold</button>
+        <button data-metal="xag" aria-pressed="false">Silver</button>
+      </div>
+      <label class="fld"><span>How much you hold</span>
+        <div class="inline">
+          <select class="picker" id="eMetalUnit" aria-label="Weight">
+            <option value="ozt">ozt</option>
+            <option value="g">g</option>
+            <option value="kg">kg</option>
+          </select>
+          <input type="text" id="eMetalAmt" inputmode="decimal">
+        </div>
+        <p class="conv" id="eMetalConv"></p>
       </label>
+      <label class="fld"><span>Held since</span>
+        <input type="date" id="eMetalSince">
+      </label>
+      <div class="settle"><p id="eMetalOpp"></p></div>
     </div>
     <div class="hidden" id="eCashWrap">
       <label class="fld"><span>Balance</span>
@@ -1014,8 +1002,8 @@ async function askPersist(){
    STATE
    ===================================================================== */
 let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null,
-  satsLead:false, target:null, theme:'light', notes:false, node:'',
-  backup:null, backupSnooze:0, noteAt:0, addrWarned:false,
+  satsLead:false, target:null, theme:'light', notes:false,
+  backup:null, backupSnooze:0, noteAt:0,
   holdings:[], masked:false,
   prices:null, changes:{}, history:{}, installDismissed:false };
 const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', months:'' };
@@ -1029,26 +1017,58 @@ const isFiat = v => FIATS.indexOf(v) > -1;
 const PERIODS = ['24h','7d','30d','1y'];
 const PERIOD_WORD = { '24h':'today', '7d':'this week', '30d':'this month', '1y':'this year' };
 const OZ_G = 31.1034768;   /* one troy ounce, in grams */
+
+/* Metal is held by weight and stored in troy ounces, whatever it was typed
+   in. One place converts, so a holding entered in grams and read back in
+   ounces is the same metal and not a rounding of it. */
+const WEIGHTS = { ozt:1, g:1/OZ_G, kg:1000/OZ_G };   /* troy ounces per unit */
+const METAL_NAME = { xau:'Gold', xag:'Silver' };
+const isMetal = h => h.type === 'metal';
+/* Cash and metal are the same shape: an amount denominated in something
+   that is not a coin, valued by rate rather than by coin price. */
+const isBal = h => h.type === 'cash' || h.type === 'metal';
+/* Read a typed weight back into troy ounces. Returns null for anything
+   that is not a number at or above zero, so the caller can say so. */
+function ozFrom(raw, unit){
+  const v = parseFloat(String(raw || '').replace(/[,\s]/g,''));
+  if(!isFinite(v) || v < 0) return null;
+  return v * (WEIGHTS[unit] || 1);
+}
+function metalFmt(oz, unit){
+  const u = WEIGHTS[unit] ? unit : 'ozt';
+  const v = oz / WEIGHTS[u];
+  const dp = u === 'g' ? (v < 10 ? 2 : 1) : (v < 1 ? 4 : 3);
+  return v.toLocaleString('en-GB',{maximumFractionDigits:dp})+' '+u;
+}
 const $ = s => document.querySelector(s);
 let offline = !navigator.onLine;
 
-/* v1 held one address per holding; v2 holds a list of them. */
+/* Shapes that have been and gone: one address per holding, then a list of
+   them, then no addresses at all. */
 function migrate(s){
   if(!s || !Array.isArray(s.holdings)) return s;
   s.holdings.forEach(h => {
-    if(h.type === 'watch' && h.address && !h.addresses){
-      h.addresses = [{
-        a:h.address,
-        sats:(h.sats == null ? null : h.sats),
-        txs:(h.txs == null ? null : h.txs),
-        baseSats:(h.baseSats == null ? null : h.baseSats),
-        baseTxs:(h.baseTxs == null ? null : h.baseTxs),
-        pending:!!h.pending, moved:!!h.moved, err:null
-      }];
-      delete h.address; delete h.sats; delete h.txs;
+    if(h.type === 'watch'){
+      /* Watching is gone. The chain is never read now, so a watched wallet
+         keeps what it last reported and becomes a figure you own and can
+         correct — nothing is silently dropped. */
+      const list = Array.isArray(h.addresses) ? h.addresses
+        : (h.address ? [{ sats:(h.sats == null ? null : h.sats) }] : []);
+      const sats = list.reduce((t,a) => t + (a && a.sats != null ? a.sats : 0), 0);
+      h.type = 'manual';
+      h.asset = 'BTC';
+      h.amount = sats/1e8;
+      h.wasWatched = true;
+      delete h.addresses; delete h.address; delete h.sats; delete h.txs;
       delete h.baseSats; delete h.baseTxs; delete h.pending; delete h.moved;
+      delete h.err; delete h.checkedAt;
     }
-    if(h.type === 'watch' && !Array.isArray(h.addresses)) h.addresses = [];
+    if(h.type === 'metal'){
+      if(!METALS[h.cur]) h.cur = 'xau';
+      if(!WEIGHTS[h.unit]) h.unit = 'ozt';
+      if(!(h.amount >= 0)) h.amount = 0;
+      h.asset = 'METAL';
+    }
     if(h.type === 'dca'){
       if(h.settledCoins == null) h.settledCoins = 0;
       if(!Array.isArray(h.schedules) && h.buy == null && h.freq == null){
@@ -1076,7 +1096,7 @@ function migrate(s){
   if(['dark','light','auto'].indexOf(s.theme) < 0) s.theme = 'light';
   if(typeof s.notes !== 'boolean') s.notes = true;
   delete s.webfonts;        /* no longer a choice; no fonts are loaded */
-  if(typeof s.node !== 'string') s.node = '';
+  delete s.node; delete s.addrWarned;   /* no host left to name */
   if(typeof s.noteAt !== 'number') s.noteAt = Math.floor(Math.random()*18);
   if(typeof s.backupSnooze !== 'number') s.backupSnooze = 0;
   if(s.restored && !s.restored.from) s.restored = null;
@@ -1261,7 +1281,6 @@ function money(n, cur){
     maximumFractionDigits: 2
   });
 }
-const shortAddr = a => a.length > 20 ? a.slice(0,10)+'\u2026'+a.slice(-8) : a;
 function ago(ts){
   if(!ts) return '';
   const m = Math.round((Date.now()-ts)/60000);
@@ -1301,7 +1320,7 @@ function fiatRate(from, to){
 
 /* What a holding is worth, in the unit on screen. */
 function valueOf(h, cur){
-  if(h.type === 'cash'){
+  if(isBal(h)){
     const r = fiatRate(h.cur, cur);
     return r == null ? null : cashNow(h)*r;
   }
@@ -1453,50 +1472,12 @@ function showConv(inputSel, unitSel, outSel, asset, opts){
 /* =====================================================================
    ADDRESS PARSING
    ===================================================================== */
-const ADDR_RE = /^(bc1[a-z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/;
-const tokens = v => v.trim().split(/[\s,;]+/).filter(Boolean);
-
-function looksLikeSecret(v){
-  const t = tokens(v);
-  /* BIP39 words are 3-8 lowercase letters; no Bitcoin address is that short. */
-  if(t.filter(x => /^[a-z]{3,8}$/.test(x)).length >= 6) return true;
-  if(t.some(x => /^[5KL][1-9A-HJ-NP-Za-km-z]{50,51}$/.test(x))) return true;
-  if(t.some(x => /^(xprv|yprv|zprv|tprv|uprv|vprv)/.test(x))) return true;
-  return false;
-}
-const isExtendedPub = v => tokens(v).some(x => /^(xpub|ypub|zpub|tpub|upub|vpub)/.test(x));
-
-function parseAddresses(v){
-  const ok = [], bad = [];
-  for(const t of tokens(v)) (ADDR_RE.test(t) ? ok : bad).push(t);
-  return { ok:Array.from(new Set(ok)), bad };
-}
-const allAddresses = () => new Set(
-  state.holdings.filter(h => h.type === 'watch')
-    .reduce((acc,h) => acc.concat(h.addresses.map(x => x.a)), []));
-
 /* =====================================================================
    NETWORK
    ===================================================================== */
-const PUBLIC_MEMPOOL = 'https://mempool.space/api';
-
-/* Point this at your own node and no third party ever sees an address.
-   Strictly shaped: it is written into the page's own CSP at boot, so
-   anything that is not a plain https host and path is refused. */
-function cleanNode(u){
-  if(typeof u !== 'string') return '';
-  const v = u.trim().replace(/\/+$/, '');
-  if(!/^https:\/\/[A-Za-z0-9._~-]+(:\d{1,5})?(\/[A-Za-z0-9._~\/-]*)?$/.test(v)) return '';
-  if(v.length > 200) return '';
-  return v;
-}
-const nodeBase = () => cleanNode(state.node) || PUBLIC_MEMPOOL;
-const usingOwnNode = () => !!cleanNode(state.node);
-
-/* Fold new figures over the old rather than replacing the table. The
-   mempool fallback only knows GBP/USD/EUR, and replacing wholesale wiped
-   the gold, silver and sats rates \u2014 which then vanished from the picker,
-   since it only offers units it has a price for. */
+/* Fold new figures over the old rather than replacing the table: a partial
+   answer must not wipe the gold, silver and sats rates, which would then
+   vanish from the picker, since it only offers units it has a price for. */
 function mergePrices(next, partial){
   const prev = state.prices || {};
   state.prices = {
@@ -1524,14 +1505,6 @@ async function fetchPrices(force){
     lastPriceFetch = Date.now();
     return true;
   }catch(e){}
-  try{
-    const r = await fetch(nodeBase()+'/v1/prices',{cache:'no-store'});
-    if(!r.ok) throw new Error(r.status);
-    const d = await r.json();
-    mergePrices({ btc:{gbp:d.GBP,usd:d.USD,eur:d.EUR} }, true);
-    lastPriceFetch = Date.now();
-    return true;
-  }catch(e){}
   return false;
 }
 
@@ -1545,7 +1518,7 @@ async function fetchHistory(asset, cur){
   let earliest = null;
   const note = from => { if(from && (!earliest || from < earliest)) earliest = from; };
   state.holdings.forEach(h => {
-    if(h.type === 'cash' && asset === 'BTC' && h.cur === cur){ note(h.since); return; }
+    if(isBal(h) && asset === 'BTC' && h.cur === cur){ note(h.since); return; }
     if(h.type !== 'dca' || h.asset !== asset) return;
     (h.schedules || []).forEach(sc => {
       if(sc.cur !== cur) note(null); else note(h.settledTo || sc.start);
@@ -1611,21 +1584,8 @@ async function fetchChanges(cur){
   }catch(e){ return false; }
 }
 
-async function fetchAddress(addr){
-  const r = await fetch(nodeBase()+'/address/'+encodeURIComponent(addr), {cache:'no-store'});
-  if(r.status === 400) throw new Error('rejected as invalid');
-  if(r.status === 429) throw new Error('rate limited, try again shortly');
-  if(!r.ok) throw new Error('lookup failed ('+r.status+')');
-  const d = await r.json();
-  const c = d.chain_stats, m = d.mempool_stats;
-  return {
-    sats:(c.funded_txo_sum-c.spent_txo_sum)+(m.funded_txo_sum-m.spent_txo_sum),
-    txs:c.tx_count+m.tx_count,
-    pending:m.tx_count > 0
-  };
-}
-
-/* Limited concurrency so a 20-address wallet doesn't trip rate limits. */
+/* Limited concurrency so a ledger with many currencies on it doesn't trip
+   the price server's rate limit. */
 async function pool(items, n, fn){
   const queue = items.slice();
   const workers = [];
@@ -1641,15 +1601,10 @@ async function refresh(force){
   busy = true;
   $('#refreshBtn').setAttribute('aria-busy','true');
 
-  const watched = [];
-  state.holdings.forEach(h => {
-    if(h.type === 'watch') h.addresses.forEach(a => watched.push([h,a]));
-  });
-
   const pairs = [];
   const want = k => { if(pairs.indexOf(k) < 0) pairs.push(k); };
   state.holdings.forEach(h => {
-    if(h.type === 'cash'){ if(h.since) want('BTC|'+h.cur); return; }
+    if(isBal(h)){ if(h.since) want('BTC|'+h.cur); return; }
     if(h.type !== 'dca') return;
     (h.schedules || []).forEach(sc => want(h.asset+'|'+sc.cur));
   });
@@ -1663,26 +1618,14 @@ async function refresh(force){
            it, and comparing fresh data with stale reads as "gold 0.0%" */
         if(wanted.indexOf(state.cur) < 0) wanted.push(state.cur);
         state.holdings.forEach(h => {
-          if(h.type === 'cash' && wanted.indexOf(h.cur) < 0) wanted.push(h.cur);
+          if(isBal(h) && wanted.indexOf(h.cur) < 0) wanted.push(h.cur);
         });
         return pool(wanted, 2, c => fetchChanges(c));
       })
       .then(() => pool(pairs, 2, async k => {
         const parts = k.split('|');
         await fetchHistory(parts[0], parts[1]);
-      })),
-    pool(watched, 3, async pair => {
-      const h = pair[0], a = pair[1];
-      try{
-        const r = await fetchAddress(a.a);
-        a.sats = r.sats; a.txs = r.txs; a.pending = r.pending; a.err = null;
-        if(a.baseTxs == null){ a.baseTxs = r.txs; a.baseSats = r.sats; }
-        else if(r.txs !== a.baseTxs || r.sats !== a.baseSats){ a.moved = true; }
-      }catch(e){
-        a.err = navigator.onLine ? e.message : 'no connection';
-      }
-      h.checkedAt = Date.now();
-    })
+      }))
   ]);
 
   busy = false;
@@ -1698,9 +1641,8 @@ async function refresh(force){
    RENDER
    ===================================================================== */
 function amountOf(h){
-  if(h.type === 'manual') return h.amount || 0;
   if(h.type === 'dca') return (h.settledCoins || 0) + accrue(h).coins;
-  return h.addresses.reduce((s,a) => s + (a.sats == null ? 0 : a.sats/1e8), 0);
+  return h.amount || 0;
 }
 const estimatedIn = asset => state.holdings
   .filter(h => h.type === 'dca' && h.asset === asset)
@@ -1811,15 +1753,13 @@ function milestone(){
 
 const satsFmt = n => (n < 0 ? '\u2212' : '+') +
   Math.abs(Math.round(n)).toLocaleString('en-GB') + ' sats';
-const hasMoved = h => h.type === 'watch' && h.addresses.some(a => a.moved);
 
 /* Never render a missing label as "undefined". */
 function labelOf(h){
   if(h && typeof h.label === 'string' && h.label.trim()) return h.label;
   if(!h) return 'Holding';
   if(h.type === 'cash') return 'Cash';
-  if(h.type === 'watch') return (h.addresses && h.addresses[0])
-    ? shortAddr(h.addresses[0].a) : 'Watched wallet';
+  if(isMetal(h)) return METAL_NAME[h.cur] || 'Metal';
   if(h.type === 'dca') return 'Repeat buy';
   return (h.asset || 'BTC')+' balance';
 }
@@ -1877,7 +1817,7 @@ function assetChange(asset, cur, period){
     return isFinite(f) ? (f - 1)*100 : null;
   }
   if(asset === 'CASH'){
-    const rows = state.holdings.filter(h => h.type === 'cash');
+    const rows = state.holdings.filter(isBal);
     if(!rows.length) return null;
     /* value-weighted, so mixed currencies still give one honest figure */
     let now = 0, then = 0;
@@ -1939,7 +1879,9 @@ function render(){
   const xmrPx = p && p.xmr ? p.xmr[cur] : null;
   const btcVal = btcPx ? btcAmt*btcPx : 0;
   const xmrVal = xmrPx ? xmrAmt*xmrPx : 0;
-  const cashVal = state.holdings.filter(h => h.type === 'cash')
+  /* Cash and metal are totalled together: both are what you hold that is
+     not a coin, and the split bar has one band for them. */
+  const cashVal = state.holdings.filter(isBal)
     .reduce((sum,h) => sum + (valueOf(h,cur) || 0), 0);
 
   /* Stack first: the sat count is the headline and the money is the aside.
@@ -1952,7 +1894,7 @@ function render(){
   const bPx = p && p.btc ? p.btc[state.cur] : null;
   const xPx = p && p.xmr ? p.xmr[state.cur] : null;
   const baseTotal = (bPx ? btcAmt*bPx : 0) + (xPx ? xmrAmt*xPx : 0) +
-    state.holdings.filter(h => h.type === 'cash')
+    state.holdings.filter(isBal)
       .reduce((sum,h) => sum + (valueOf(h, state.cur) || 0), 0);
   const fiatText = (bPx || xPx) ? fiatFmt(baseTotal, state.cur) : null;
   /* With sats as the headline the picker had nowhere to show itself. Gold,
@@ -1974,11 +1916,7 @@ function render(){
   renderStackLine(lead, fiatText, unitText);
   renderUnits(cur);
   $('#curSummary').textContent = state.cur.toUpperCase();
-  $('#privSummary').textContent = usingOwnNode()
-    ? 'Your own node \u00b7 nothing leaves but prices'
-    : (state.holdings.some(h => h.type === 'watch')
-        ? 'Addresses go to mempool.space'
-        : 'What leaves this device');
+  $('#privSummary').textContent = 'Nothing leaves but prices';
   $('#lookSummary').textContent = (state.notes ? '' : 'Notes off \u00b7 ') + (state.theme === 'auto'
     ? 'Auto \u00b7 currently '+resolvedTheme() : state.theme === 'light' ? 'Light' : 'Dark');
   const sd = stackDelta();
@@ -2082,14 +2020,14 @@ function render(){
   led.innerHTML = '';
   if(!state.holdings.length){
     led.innerHTML = '<div class="group"><div class="plate"><p class="empty">Nothing tallied yet.'+
-      '<br>Add a balance you already know, or paste Bitcoin addresses to watch.'+
+      '<br>Add a balance you already know, or set up a repeat buy.'+
       '<br><button type="button" id="emptyAdd">Add a holding</button></p></div></div>';
     $('#emptyAdd').onclick = () => goto('add');
   } else {
     ['BTC','XMR','CASH'].forEach(asset => {
       const rows = asset === 'CASH'
-        ? state.holdings.filter(h => h.type === 'cash')
-        : state.holdings.filter(h => h.asset === asset && h.type !== 'cash');
+        ? state.holdings.filter(isBal)
+        : state.holdings.filter(h => h.asset === asset && !isBal(h));
       if(!rows.length) return;
       const px = asset==='BTC' ? btcPx : asset==='XMR' ? xmrPx : null;
       const sum = asset==='BTC' ? btcAmt : asset==='XMR' ? xmrAmt : 0;
@@ -2107,7 +2045,10 @@ function render(){
       if(asset === 'CASH'){
         const curs = {};
         rows.forEach(h => { curs[h.cur] = (curs[h.cur]||0) + cashNow(h); });
-        const native = Object.keys(curs).map(c => money(curs[c], c)).join(' + ');
+        /* Metal is summed in the weight it is stored in, cash in its own
+           currency; "2.5 ozt + \u00A35,000" says more than one blended figure. */
+        const native = Object.keys(curs).map(c => METALS[c]
+          ? metalFmt(curs[c], 'ozt') : money(curs[c], c)).join(' + ');
         const shown = fiatFmt(cashVal, cur);
         totText = (native === shown ? shown : native+' \u00B7 '+shown);
       }else if(satsOnly && px){
@@ -2117,23 +2058,26 @@ function render(){
         totText = (asset==='BTC'?'\u20BF ':'\u0271 ')+coinFmt(sum,8)+
           (px ? ' \u00B7 '+fiatFmt(sum*px,cur) : '');
       }
-      head.innerHTML = '<h2>'+(asset==='BTC'?'Bitcoin':asset==='XMR'?'Monero':'Cash')+'</h2>' +
+      const groupName = asset !== 'CASH' ? (asset==='BTC'?'Bitcoin':'Monero')
+        : !rows.some(h => h.type === 'cash') ? 'Metal'
+        : !rows.some(isMetal) ? 'Cash' : 'Cash and metal';
+      head.innerHTML = '<h2>'+groupName+'</h2>' +
         (ac == null ? '' : chip(ac, 1)) +
         '<span class="tot">'+totText+'</span>';
       sec.appendChild(head);
 
       rows.forEach(h => {
-        const amt = h.type === 'cash' ? cashNow(h) : amountOf(h);
-        const moved = hasMoved(h);
+        const amt = isBal(h) ? cashNow(h) : amountOf(h);
         const val = valueOf(h, cur);
         const btn = document.createElement('button');
-        btn.className = 'row'+(moved?' moved':'');
+        btn.className = 'row';
         btn.type = 'button';
         btn.setAttribute('aria-label','Edit '+labelOf(h));
 
         let sub = '', behind = false;
-        if(h.type === 'cash'){
+        if(isBal(h)){
           const bits = [];
+          if(isMetal(h)) bits.push(METAL_NAME[h.cur] || 'Metal');
           if(h.rate) bits.push(h.rate+'% interest');
           const opp = opportunity(h);
           if(opp && opp.pct != null){
@@ -2159,41 +2103,20 @@ function render(){
           if(acc.unpriced) bits.push(acc.unpriced+' not yet priced');
           sub = bits.join(' \u00B7 ');
         }
-        else if(h.type === 'watch'){
-          const n = h.addresses.length;
-          const nMoved = h.addresses.filter(a=>a.moved).length;
-          const errs = h.addresses.filter(a=>a.err).length;
-          const many = n > 1 ? n+' addresses' : (n ? shortAddr(h.addresses[0].a) : 'no addresses');
-          if(moved) sub = '<span class="alert">Coins moved'+(n>1 ? ' \u00B7 '+nMoved+' of '+n+' addresses' : '')+'</span>';
-          else if(errs) sub = '<span class="alert">'+errs+' of '+n+' could not be checked</span>';
-          else if(h.addresses.some(a=>a.pending)) sub = many+' \u00B7 unconfirmed activity';
-          else sub = many+(h.checkedAt ? ' \u00B7 '+ago(h.checkedAt) : ' \u00B7 not checked yet');
-        }
 
         btn.innerHTML =
           '<div class="row-main"><div class="row-label">'+escapeHtml(labelOf(h))+
-            (h.type==='watch' ? '<span class="tag">watched</span>' : '')+
             (h.type==='dca' ? '<span class="tag est">est.</span>' : '')+'</div>'+
-            (sub ? '<div class="row-sub'+((moved || behind)?' alert':'')+'">'+sub+'</div>' : '')+'</div>'+
+            (sub ? '<div class="row-sub'+(behind?' alert':'')+'">'+sub+'</div>' : '')+'</div>'+
           '<div class="row-amt"><span class="a">'+(h.type==='dca'?'\u007E':'')+
             (satsOnly && val != null ? fiatFmt(val,cur)
+              : isMetal(h) ? metalFmt(amt, h.unit)
               : h.type==='cash' ? money(amt, h.cur) : coinFmt(amt,8))+'</span>'+
-            (val != null && !(satsOnly) && !(h.type==='cash' && h.cur===cur)
+            (val != null && !satsOnly && !(isBal(h) && h.cur===cur)
               ? '<span class="f">'+fiatFmt(val,cur)+'</span>' : '')+'</div>'+
           '<span class="chev" aria-hidden="true">\u203A</span>';
         btn.onclick = () => openEdit(h.id);
         sec.appendChild(btn);
-
-        if(moved){
-          const b = document.createElement('button');
-          b.className = 'seen-btn';
-          b.textContent = 'Seen it \u2014 set this as the new baseline';
-          b.onclick = async () => {
-            h.addresses.forEach(a => { a.moved = false; a.baseTxs = a.txs; a.baseSats = a.sats; });
-            await save(); render();
-          };
-          sec.appendChild(b);
-        }
       });
       led.appendChild(sec);
     });
@@ -2371,20 +2294,25 @@ function openEdit(id){
   if(!h) return;
   editId = id;
   draft = JSON.parse(JSON.stringify(h));   /* so Cancel really cancels */
-  $('#sheetTitle').textContent = draft.type === 'watch' ? 'Edit watched wallet'
-    : draft.type === 'dca' ? 'Edit repeat buy'
-    : draft.type === 'cash' ? 'Edit cash' : 'Edit balance';
+  $('#sheetTitle').textContent = draft.type === 'dca' ? 'Edit repeat buy'
+    : draft.type === 'cash' ? 'Edit cash'
+    : isMetal(draft) ? 'Edit '+(METAL_NAME[draft.cur]||'metal').toLowerCase() : 'Edit balance';
   $('#eLabel').value = labelOf(draft);
   eMsg('');
-  $('#eAddrNew').value = '';
-  const watching = draft.type === 'watch', dca = draft.type === 'dca',
-        cash = draft.type === 'cash';
-  $('#eAmtWrap').classList.toggle('hidden', watching || dca || cash);
-  $('#eAddrWrap').classList.toggle('hidden', !watching);
+  const dca = draft.type === 'dca', cash = draft.type === 'cash', metal = isMetal(draft);
+  $('#eAmtWrap').classList.toggle('hidden', dca || cash || metal);
   $('#eDcaWrap').classList.toggle('hidden', !dca);
   $('#eCashWrap').classList.toggle('hidden', !cash);
-  if(watching){
-    renderDraftAddrs();
+  $('#eMetalWrap').classList.toggle('hidden', !metal);
+  if(metal){
+    const u = WEIGHTS[draft.unit] ? draft.unit : 'ozt';
+    $('#eMetalUnit').value = u;
+    $('#eMetalAmt').value = String(+( (draft.amount || 0) / WEIGHTS[u] ).toFixed(6));
+    $('#eMetalSince').value = draft.since || '';
+    $('#eMetalSince').max = todayISO();
+    document.querySelectorAll('#eMetalSeg button').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.metal === draft.cur)));
+    renderOpp();
   }else if(cash){
     $('#eCashCur').value = draft.cur;
     $('#eCashAmt').value = draft.amount;
@@ -2404,31 +2332,6 @@ function openEdit(id){
   setTimeout(() => $('#eLabel').focus(), 40);
 }
 const closeEdit = back;
-
-function renderDraftAddrs(){
-  const list = $('#eAddrList');
-  list.innerHTML = '';
-  $('#eAddrCount').textContent = draft.addresses.length +
-    (draft.addresses.length === 1 ? ' address' : ' addresses \u2014 summed together');
-  draft.addresses.forEach((a,i) => {
-    const row = document.createElement('div');
-    row.className = 'addr'+(a.moved?' moved':'');
-    let note = '';
-    if(a.err) note = '<small class="alert">'+escapeHtml(a.err)+'</small>';
-    else if(a.moved) note = '<small class="alert">moved since baseline</small>';
-    else if(a.pending) note = '<small>unconfirmed activity</small>';
-    else if(a.sats == null) note = '<small>not checked yet</small>';
-    row.innerHTML =
-      '<div class="addr-main"><code>'+escapeHtml(shortAddr(a.a))+'</code>'+note+'</div>'+
-      '<span class="addr-amt">'+(a.sats == null ? '\u2014' : '\u20BF '+coinFmt(a.sats/1e8,8))+'</span>'+
-      '<button class="addr-x" type="button" aria-label="Remove this address">&times;</button>';
-    row.querySelector('.addr-x').onclick = () => { draft.addresses.splice(i,1); renderDraftAddrs(); };
-    list.appendChild(row);
-  });
-  if(!draft.addresses.length){
-    list.innerHTML = '<p class="msg">No addresses left. Add one below, or remove the whole wallet.</p>';
-  }
-}
 
 let schedEdit = -1;
 
@@ -2533,13 +2436,25 @@ $('#eSchedSave').onclick = () => {
 $('#eSchedCancel').onclick = () => { schedEdit = -1; clearSchedForm(); renderScheds(); };
 
 function renderOpp(){
-  if(!draft || draft.type !== 'cash') return;
-  const el = $('#eCashOpp');
+  if(!draft || !isBal(draft)) return;
+  const metal = isMetal(draft);
+  const el = $(metal ? '#eMetalOpp' : '#eCashOpp');
+  const held = metal ? metalFmt(draft.amount || 0, draft.unit) : null;
   const opp = opportunity(draft);
   if(!opp){
     el.innerHTML = draft.since
       ? 'No Bitcoin price for '+dateText(draft.since)+' yet \u2014 it is fetched on the next refresh.'
       : 'Set a date and HODL’D will show what buying Bitcoin instead would have done.';
+    return;
+  }
+  if(metal){
+    el.innerHTML = 'The '+(METAL_NAME[draft.cur]||'metal').toLowerCase()+' you bought on '+
+      dateText(draft.since)+' was worth <b>'+fiatFmt(opp.start*(fiatRate(draft.cur, state.cur)||0), state.cur)+
+      '</b> then at today\u2019s rate. The same money in Bitcoin would be <b>'+
+      fiatFmt(opp.wouldBe*(fiatRate(draft.cur, state.cur)||0), state.cur)+'</b>, against <b>'+held+
+      '</b> of metal \u2014 so it is <b>'+(opp.gap < 0 ? 'behind by ' : 'ahead by ')+
+      fiatFmt(Math.abs(opp.gap)*(fiatRate(draft.cur, state.cur)||0), state.cur)+'</b>.'+
+      ' Metal and Bitcoin both move; this compares the two, not either against the shops.';
     return;
   }
   const grew = (draft.rate && draft.since)
@@ -2574,27 +2489,15 @@ $('#eSave').onclick = async () => {
   const label = $('#eLabel').value.trim();
   if(!label) return eMsg('Give it a label so you can tell it apart.');
 
-  if(draft.type === 'watch'){
-    const raw = $('#eAddrNew').value;
-    if(raw.trim()){
-      if(looksLikeSecret(raw)){
-        $('#eAddrNew').value = '';
-        return eMsg('That looks like a seed phrase or private key. Nothing was saved. Clear your clipboard.');
-      }
-      if(isExtendedPub(raw)) return eMsg('That is an extended public key. HODL’D cannot derive addresses from one, and storing it would expose every address in that wallet. Paste individual addresses instead.');
-      const parsed = parseAddresses(raw);
-      if(parsed.bad.length) return eMsg('Not a Bitcoin address: '+parsed.bad[0]+(parsed.bad.length>1 ? ' (and '+(parsed.bad.length-1)+' more)' : ''));
-      const here = new Set(draft.addresses.map(x => x.a));
-      const elsewhere = allAddresses();
-      draft.addresses.forEach(x => elsewhere.delete(x.a));
-      for(const a of parsed.ok){
-        if(here.has(a)) continue;
-        if(elsewhere.has(a)) return eMsg(shortAddr(a)+' is already on another wallet in the ledger.');
-        draft.addresses.push({ a:a, sats:null, txs:null, baseSats:null, baseTxs:null, pending:false, moved:false, err:null });
-        here.add(a);
-      }
-    }
-    if(!draft.addresses.length) return eMsg('A watched wallet needs at least one address.');
+  if(isMetal(draft)){
+    const u = $('#eMetalUnit').value;
+    const oz = ozFrom($('#eMetalAmt').value, u);
+    if(oz == null) return eMsg('Enter the weight, like 2.');
+    const since = $('#eMetalSince').value || null;
+    if(since && since > todayISO()) return eMsg('The date it was held from cannot be in the future.');
+    draft.amount = oz;
+    draft.unit = u;
+    draft.since = since;
   }else if(draft.type === 'cash'){
     const amount = parseFloat(($('#eCashAmt').value || '').replace(/[,\s\u00A3$\u20AC]/g,''));
     if(!isFinite(amount) || amount < 0) return eMsg('Enter the balance, like 5000.');
@@ -2701,7 +2604,7 @@ addEventListener('keydown', e => { if(e.key === 'Escape' && stack.length) back()
 /* =====================================================================
    ADD FORM
    ===================================================================== */
-let form = { asset:'BTC', mode:'manual' };
+let form = { asset:'BTC', mode:'manual', metal:'xau' };
 let lastAsset = null;
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random());
 const findByLabel = (label, asset) => {
@@ -2716,36 +2619,100 @@ function syncForm(){
     b.setAttribute('aria-pressed', String(b.dataset.asset === form.asset)));
   document.querySelectorAll('#modeSeg button').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.mode === form.mode)));
-  const cash = form.asset === 'CASH';
-  document.querySelector('#modeSeg button[data-mode="watch"]').classList.toggle('hidden', form.asset === 'XMR');
-  $('#modeSeg').classList.toggle('hidden', cash);
-  const watching = form.asset === 'BTC' && form.mode === 'watch';
-  const dca = !cash && form.mode === 'dca';
+  const cash = form.asset === 'CASH', metal = form.asset === 'METAL';
+  /* Neither cash nor metal is bought on a schedule here, and neither is
+     entered in coins, so the mode row has nothing to offer them. */
+  $('#modeSeg').classList.toggle('hidden', cash || metal);
+  const dca = !cash && !metal && form.mode === 'dca';
   $('#wrapCash').classList.toggle('hidden', !cash);
-  $('#wrapAddr').classList.toggle('hidden', !watching);
+  $('#wrapMetal').classList.toggle('hidden', !metal);
   $('#wrapDca').classList.toggle('hidden', !dca);
-  $('#wrapAmt').classList.toggle('hidden', cash || watching || dca);
+  $('#wrapAmt').classList.toggle('hidden', cash || metal || dca);
   if(cash){ $('#fCashCur').value = state.cur; }
-  fillUnits($('#fAmtUnit'), form.asset, form.asset !== lastAsset);
+  if(metal){
+    document.querySelectorAll('#metalSeg button').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.metal === form.metal)));
+    showMetalConv();
+  }
+  if(!metal){
+    fillUnits($('#fAmtUnit'), form.asset, form.asset !== lastAsset);
+    showConv('#fAmount', '#fAmtUnit', '#fConv', form.asset, {});
+  }
   lastAsset = form.asset;
-  showConv('#fAmount', '#fAmtUnit', '#fConv', form.asset, {});
   if(!$('#fDcaStart').value) $('#fDcaStart').value = todayISO();
 }
 document.querySelectorAll('#assetSeg button').forEach(b => b.onclick = () => {
   form.asset = b.dataset.asset;
-  if(form.asset !== 'BTC' && form.mode === 'watch') form.mode = 'manual';
   msg(''); syncForm();
 });
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => {
   form.mode = b.dataset.mode; msg(''); syncForm();
 });
+document.querySelectorAll('#metalSeg button').forEach(b => b.onclick = () => {
+  form.metal = b.dataset.metal; msg(''); syncForm();
+});
+document.querySelectorAll('#eMetalSeg button').forEach(b => b.onclick = () => {
+  if(!draft) return;
+  draft.cur = b.dataset.metal;
+  document.querySelectorAll('#eMetalSeg button').forEach(x =>
+    x.setAttribute('aria-pressed', String(x.dataset.metal === draft.cur)));
+  if($('#eLabel').value.trim() === (METAL_NAME[b.dataset.metal === 'xau' ? 'xag' : 'xau'] || ''))
+    $('#eLabel').value = METAL_NAME[draft.cur];
+  renderOpp();
+});
+
+/* What the weight is worth, shown as it is typed \u2014 the same service the
+   coin fields give, so metal does not feel like a lesser citizen. */
+function showMetalConv(){
+  const el = $('#fMetalConv');
+  const oz = ozFrom($('#fMetalAmt').value, $('#fMetalUnit').value);
+  const r = fiatRate(form.metal, state.cur);
+  if(oz == null || !r){ el.textContent = ''; return; }
+  el.textContent = metalFmt(oz,'ozt')+' \u00B7 about '+fiatFmt(oz*r, state.cur)+' today';
+}
+$('#fMetalAmt').addEventListener('input', showMetalConv);
+$('#fMetalUnit').addEventListener('change', showMetalConv);
+$('#eMetalAmt').addEventListener('input', () => {
+  if(!draft) return;
+  const oz = ozFrom($('#eMetalAmt').value, $('#eMetalUnit').value);
+  if(oz != null){ draft.amount = oz; draft.unit = $('#eMetalUnit').value; renderOpp(); }
+});
+$('#eMetalUnit').addEventListener('change', () => {
+  if(!draft) return;
+  /* Switching the unit restates the same metal, it does not change it. */
+  const u = $('#eMetalUnit').value;
+  $('#eMetalAmt').value = String(+((draft.amount || 0) / WEIGHTS[u]).toFixed(6));
+  draft.unit = u;
+});
+$('#eMetalSince').addEventListener('change', () => {
+  if(!draft) return;
+  draft.since = $('#eMetalSince').value || null;
+  renderOpp();
+});
+
 function msg(t, ok){ const el = $('#msg'); el.textContent = t || ''; el.className = 'msg'+(ok?' ok':''); }
 
 $('#addBtn').onclick = async () => {
   const label = $('#fLabel').value.trim();
-  const watching = form.asset === 'BTC' && form.mode === 'watch';
 
-  if(form.asset === 'CASH'){
+  if(form.asset === 'METAL'){
+    const u = $('#fMetalUnit').value;
+    const oz = ozFrom($('#fMetalAmt').value, u);
+    if(oz == null) return msg('Enter the weight, like 2.');
+    if(oz <= 0) return msg('A holding of nothing is not worth a row.');
+    const since = $('#fMetalSince').value || null;
+    if(since && since > todayISO()) return msg('The date it was held from cannot be in the future.');
+    if(!fiatRate(form.metal, state.cur))
+      return msg('No '+(METAL_NAME[form.metal]||'metal').toLowerCase()+' price yet \u2014 pull to refresh and try again.');
+    state.holdings.push({ id:uid(), asset:'METAL', type:'metal',
+      label: label || METAL_NAME[form.metal], cur:form.metal,
+      amount:oz, unit:u, since:since });
+    $('#fMetalAmt').value = ''; $('#fLabel').value = ''; showMetalConv();
+    msg('Added. It is held by weight, so the row moves with the '+
+      (METAL_NAME[form.metal]||'metal').toLowerCase()+' price.', true);
+    await save(); render(); refresh();
+  }
+  else if(form.asset === 'CASH'){
     const amount = parseFloat(($('#fCashAmt').value || '').replace(/[,\s\u00A3$\u20AC]/g,''));
     if(!isFinite(amount) || amount < 0) return msg('Enter the balance, like 5000.');
     const rate = parseFloat(($('#fCashRate').value || '').replace(/[,\s%]/g,'')) || 0;
@@ -2759,38 +2726,7 @@ $('#addBtn').onclick = async () => {
     msg('Added. It counts toward the total, and moves against whatever unit you price things in.', true);
     await save(); render(); refresh();
   }
-  else if(watching){
-    const raw = $('#fAddr').value;
-    if(looksLikeSecret(raw)){
-      $('#fAddr').value = '';
-      return msg('That looks like a seed phrase or private key. This app only takes public addresses \u2014 nothing was saved. Clear your clipboard.');
-    }
-    if(isExtendedPub(raw)) return msg('That is an extended public key. HODL’D cannot derive addresses from one, and storing it would expose every address in that wallet, past and future. Paste individual addresses instead.');
-    const parsed = parseAddresses(raw);
-    if(!parsed.ok.length && !parsed.bad.length) return msg('Paste at least one address, starting bc1, 1 or 3.');
-    if(parsed.bad.length) return msg('Not a Bitcoin address: '+parsed.bad[0]+(parsed.bad.length>1 ? ' (and '+(parsed.bad.length-1)+' more)' : ''));
-    const existing = allAddresses();
-    const dupe = parsed.ok.find(a => existing.has(a));
-    if(dupe) return msg(shortAddr(dupe)+' is already on the ledger.');
-
-    if(!usingOwnNode() && !state.addrWarned){
-      if(!confirm('Reading a balance off the chain means sending the address to '+
-        'whoever reads the chain \u2014 here, mempool.space.\n\nThey will know the address, '+
-        'that you asked about it, and your IP.\n\nSettings \u2192 Privacy lets you point at '+
-        'your own node instead, and nobody else sees them.\n\nAdd it anyway?')) return;
-      state.addrWarned = true;
-    }
-
-    state.holdings.push({
-      id:uid(), asset:'BTC', type:'watch',
-      label: label || (parsed.ok.length > 1 ? parsed.ok.length+' addresses' : shortAddr(parsed.ok[0])),
-      addresses: parsed.ok.map(a => ({ a:a, sats:null, txs:null, baseSats:null, baseTxs:null, pending:false, moved:false, err:null })),
-      checkedAt:null
-    });
-    $('#fAddr').value = ''; $('#fLabel').value = '';
-    msg('Added '+parsed.ok.length+' address'+(parsed.ok.length===1?'':'es')+'. Checking now \u2014 what they hold today becomes the baseline.', true);
-    await save(); render(); refresh();
-  }else if(form.mode === 'dca'){
+  else if(form.mode === 'dca'){
     const buy = parseFloat($('#fDcaAmt').value.replace(/[, ]/g,''));
     if(!isFinite(buy) || buy <= 0) return msg('Enter what each buy costs, like 10.');
     const start = $('#fDcaStart').value;
@@ -2804,10 +2740,6 @@ $('#addBtn').onclick = async () => {
     /* Same label, same coin? Fold it into what is already there. */
     const twin = findByLabel(label, form.asset);
     if(twin){
-      if(twin.type === 'watch'){
-        return msg('\u201C'+twin.label+'\u201D is a watched wallet \u2014 its balance already comes from the '+
-          'chain, so an estimate on top would count the same coins twice. Give this one its own label.');
-      }
       if(twin.type === 'manual'){
         const had = twin.amount || 0;
         if(!confirm('\u201C'+twin.label+'\u201D holds '+coinFmt(had,8)+' '+twin.asset+
@@ -2850,10 +2782,6 @@ $('#addBtn').onclick = async () => {
 
     const twin = findByLabel(label, form.asset);
     if(twin){
-      if(twin.type === 'watch'){
-        return msg('\u201C'+twin.label+'\u201D is a watched wallet \u2014 its balance comes from the chain, '+
-          'so adding to it by hand would count the same coins twice. Give this one its own label.');
-      }
       const held = twin.type === 'manual' ? (twin.amount || 0) : (twin.settledCoins || 0);
       if(!confirm('Add '+coinFmt(amount,8)+' '+form.asset+' to \u201C'+twin.label+'\u201D?\n\nIt holds '+
         coinFmt(held,8)+' now, which would become '+coinFmt(held+amount,8)+'.')) return;
@@ -2896,9 +2824,9 @@ $('#fAmtUnit').addEventListener('change', () => {
 /* =====================================================================
    BACKUP ENCRYPTION
    The file is the most revealing thing this app produces: every amount,
-   every watched address, every label. Addresses are the worst of it \u2014
-   they are permanent and link to the whole chain history. AES-GCM with a
-   key stretched from a passphrase by PBKDF2. No passphrase, no file.
+   every balance, every label — the whole picture in one readable place,
+   and the only part of the ledger that ever leaves the device. AES-GCM
+   with a key stretched from a passphrase by PBKDF2. No passphrase, no file.
    ===================================================================== */
 const KDF_ITER = 600000;          /* OWASP's figure for PBKDF2-SHA256 */
 const te = new TextEncoder(), td = new TextDecoder();
@@ -3029,7 +2957,7 @@ $('#encGo').onclick = async () => {
 
 $('#plainGo').onclick = async () => {
   if(!confirm('Save it in the clear?\n\nAnyone who opens the file sees every amount you hold, '+
-    'every watched address and every label. Addresses stay readable on the chain for good.')) return;
+    'every balance and every label \u2014 the whole picture.')) return;
   saveFile(backupPayload(), 'hodld-backup-plain-'+stamp()+'.json');
   $('#encBox').classList.add('hidden');
   await markBackedUp();
@@ -3085,11 +3013,10 @@ $('#eraseBtn').onclick = async () => {
 $('#importBtn').onclick = () => $('#importFile').click();
 let pendingEnv = null;
 
-/* A restored backup is a snapshot, not a time machine. Typed amounts and
-   cash are frozen at the day it was written; watched addresses refresh
-   from the chain and are fine. A repeat buy is the sharp edge: its
-   schedule keeps accruing from the date in the file, so a year-old
-   backup invents a year of buying that may never have happened. */
+/* A restored backup is a snapshot, not a time machine. Every typed amount
+   and balance is frozen at the day it was written. A repeat buy is the
+   sharp edge: its schedule keeps accruing from the date in the file, so a
+   year-old backup invents a year of buying that may never have happened. */
 function backupAge(d){
   if(!d || !d.savedAt) return null;
   const t = new Date(d.savedAt).getTime();
@@ -3100,7 +3027,7 @@ function backupAge(d){
 async function applyBackup(d, envDate){
   d = migrate(d);
   const days = backupAge(d) != null ? backupAge(d) : backupAge({savedAt:envDate});
-  const typed = d.holdings.filter(h => h.type === 'manual' || h.type === 'cash').length;
+  const typed = d.holdings.filter(h => h.type === 'manual' || isBal(h)).length;
   const dca = d.holdings.filter(h => h.type === 'dca' && (h.schedules||[])
     .some(sc => !sc.paused)).length;
 
@@ -3408,7 +3335,6 @@ function paintScreen(){
     $('#screen').scrollTop = 0;
     if(top === 'diag') runDiagnostics();
     if(top === 'stack'){ renderStackPanel(); $('#baseMsg').textContent = ''; }
-    if(top === 'priv'){ $('#nodeUrl').value = state.node || ''; $('#nodeMsg').textContent = ''; }
     if(top === 'spend'){
       $('#spendCur').value = state.spend ? state.spend.cur : state.cur;
       $('#spendAmt').value = state.spend ? state.spend.amount : '';
@@ -3655,30 +3581,6 @@ async function cyclePeriod(){
     if(await fetchChanges(cur)){ await save(); render(); }
   }
 }
-
-$('#nodeSave').onclick = async () => {
-  const el = $('#nodeMsg');
-  const v = cleanNode($('#nodeUrl').value);
-  if(!v){
-    el.className = 'msg';
-    el.textContent = 'Needs to be a plain https address, like https://umbrel.local/api.';
-    return;
-  }
-  state.node = v;
-  await save();
-  el.className = 'msg ok';
-  el.textContent = 'Saved. Reload for it to take effect \u2014 the page has to rewrite its '+
-    'own policy before it is allowed to reach a new host.';
-  render();
-};
-$('#nodeClear').onclick = async () => {
-  state.node = '';
-  $('#nodeUrl').value = '';
-  await save();
-  $('#nodeMsg').className = 'msg ok';
-  $('#nodeMsg').textContent = 'Back to mempool.space on the next load.';
-  render();
-};
 
 document.querySelectorAll('#notesSeg button').forEach(b => b.onclick = async () => {
   state.notes = b.dataset.notes === 'true';

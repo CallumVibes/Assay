@@ -54,17 +54,32 @@ const JOURNEY = {
                   paused:false,pausedAt:null}]},
     {id:'x1',asset:'XMR',type:'manual',label:'Cake',amount:1.168764},
     {id:'c1',asset:'CASH',type:'cash',cur:'gbp',label:'Savings',
-      amount:47250,since:'2026-01-01',rate:4.5}
+      amount:47250,since:'2026-01-01',rate:4.5},
+    {id:'g1',asset:'METAL',type:'metal',cur:'xau',label:'Sovereigns',
+      amount:2.5,unit:'ozt',since:'2026-01-01'}
   ],
   spend:{amount:1800,cur:'gbp'}, stack:{marks:[]}
 };
 {
   const {ctx,page,errs} = await fresh(browser, JOURNEY);
   const rows = await page.locator('#ledger .row').count();
-  t('all five holdings render', rows===5, rows+' rows');
+  t('all six holdings render', rows===6, rows+' rows');
   const groups = await page.locator('#ledger .group-head h2').allTextContents();
   t('three asset groups', groups.length===3, groups.join(','));
-  t('cash grouped separately', groups.includes('Cash'), groups.join(','));
+  t('cash and metal share a group', groups.includes('Cash and metal'), groups.join(','));
+
+  // the watched wallet is gone as a kind, and survives as the figure it held
+  const kinds = await page.evaluate(()=>JSON.parse(localStorage.getItem('assay:v1'))
+    .holdings.map(h=>h.type));
+  t('no watch holding survives migration', !kinds.includes('watch'), kinds.join(','));
+  t('it migrated to a typed amount', kinds.filter(k=>k==='manual').length===3, kinds.join(','));
+  t('no address left in storage',
+    !(await page.evaluate(()=>localStorage.getItem('assay:v1'))).includes('bc1q'));
+
+  // metal reads as weight, not as a coin or a currency
+  const metalRow = await page.locator('#ledger .row', {hasText:'Sovereigns'}).textContent();
+  t('metal row shows its weight', /2\.5\s*ozt/.test(metalRow), metalRow);
+  t('metal row names the metal', /Gold/.test(metalRow), metalRow);
 
   for(const u of ['xau','xag','sats','months','']){
     await page.selectOption('#cur', u);
@@ -109,7 +124,7 @@ console.log('\n[3] privacy: every outbound request inspected');
 
   const hosts = [...new Set(seen.map(r => new URL(r.url).host))];
   console.log('      hosts contacted:', hosts.join(', ')||'(none)');
-  const allowed = ['api.coingecko.com','mempool.space','fonts.googleapis.com','fonts.gstatic.com'];
+  const allowed = ['api.coingecko.com'];
   const rogue = hosts.filter(h => !allowed.includes(h));
   t('no unexpected host contacted', rogue.length===0, rogue.join(','));
 
@@ -123,9 +138,11 @@ console.log('\n[3] privacy: every outbound request inspected');
     seen.filter(r=>r.method!=='GET').map(r=>r.method+' '+r.url).join(','));
   t('no cookies sent',           seen.every(r => !r.headers.cookie));
 
-  const toMempool = seen.filter(r => r.url.includes('mempool.space'));
-  t('watched address does go to mempool (documented)',
-    toMempool.some(r => r.url.includes(SECRETS.addr)));
+  t('no address ever leaves the device', !blob.includes(SECRETS.addr), 'leaked');
+  t('nothing is sent to mempool at all',
+    seen.every(r => !r.url.includes('mempool')), 'a chain lookup was made');
+  t('only coingecko is contacted',
+    hosts.every(h => h === 'api.coingecko.com'), hosts.join(','));
   const toGecko = seen.filter(r => r.url.includes('coingecko'));
   t('coingecko gets no address', !toGecko.some(r => r.url.includes('bc1')));
   t('coingecko gets no amounts', !toGecko.some(r => /0\.\d{6}/.test(r.url)));
@@ -167,6 +184,54 @@ console.log('\n[4] injection: hostile text in every field that is echoed back');
   t('injection run produced no errors', errs.length===0, errs.join(' | '));
   await ctx.close();
 }
+
+// ───────────────────────────────── 5. metal
+console.log('\n[5] gold and silver, by weight');
+{
+  const {ctx,page,errs} = await fresh(browser, {v:4,cur:'gbp',holdings:[],stack:{marks:[]}});
+  await page.click('#settingsBtn');
+  await page.click('[data-go="add"]');
+  await page.waitForTimeout(150);
+  await page.click('#assetSeg button[data-asset="METAL"]');
+  t('the mode row is hidden for metal',
+    await page.locator('#modeSeg').evaluate(e=>e.classList.contains('hidden')));
+  t('the weight field is shown',
+    !(await page.locator('#wrapMetal').evaluate(e=>e.classList.contains('hidden'))));
+
+  await page.selectOption('#fMetalUnit','g');
+  await page.fill('#fMetalAmt','100');
+  await page.waitForTimeout(150);
+  const conv = await page.textContent('#fMetalConv');
+  // 100 g is 3.215 ozt; gold is 56535/19.389 = £2,916 an ounce, so about £9,375
+  t('it converts grams to ounces as you type', /3\.21/.test(conv), conv);
+  t('and prices the whole weight', /9,3\d\d/.test(conv), conv);
+
+  await page.fill('#fLabel','Bars');
+  await page.click('#addBtn');
+  await page.waitForTimeout(400);
+  await page.evaluate(()=>backToLedger());
+  await page.waitForTimeout(300);
+
+  const stored = await page.evaluate(()=>JSON.parse(localStorage.getItem('assay:v1')).holdings[0]);
+  t('it is stored in troy ounces', Math.abs(stored.amount - 100/31.1034768) < 1e-9, String(stored.amount));
+  t('it remembers the unit it was typed in', stored.unit==='g', stored.unit);
+  t('it is gold by default', stored.cur==='xau', stored.cur);
+
+  const row = await page.locator('#ledger .row').first().textContent();
+  t('the row reads back in grams', /100\s*g/.test(row), row);
+  t('the row carries its money value', /£/.test(row), row);
+
+  // priced in gold, a gold holding must not restate itself
+  await page.selectOption('#cur','xau');
+  await page.waitForTimeout(250);
+  const inGold = await page.locator('#ledger .row').first().textContent();
+  t('no second line when priced in its own metal', !/g.*g/s.test(inGold.replace(/\s+/g,' ')), inGold);
+  const head = await page.textContent('#ledger .group-head h2');
+  t('a metal-only group is called Metal', head==='Metal', head);
+  t('metal run is clean', errs.length===0, errs.join(' | '));
+  await ctx.close();
+}
+
 module.exports = {browser, SECRETS, JOURNEY};
 await browser.close();
 const bad = results.filter(r=>!r.pass);
