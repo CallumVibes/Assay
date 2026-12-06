@@ -495,6 +495,12 @@ cash and living-costs forms — is generated from those at boot, and the price
 request builds its `vs_currencies` from the same list. They were hardcoded in
 six places once; that is how a list drifts out of step with itself.
 
+Fourteen of them: GBP, USD, EUR, AUD, CAD, CHF, JPY, NZD, ZAR, INR, BRL, TRY,
+ARS, NGN. Every one is requested on every call by every user, so the request
+stays identical whichever you have picked — asking only for the one in use
+would make it a fingerprint. Decimals are dropped past six figures, and
+always for currencies whose subunit nobody uses.
+
 ### Your slice of the supply
 
 What portion of the 21,000,000 you hold sits beside the total, always, and is

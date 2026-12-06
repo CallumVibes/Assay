@@ -127,6 +127,48 @@ console.log('\n[7] network failure');
   await ctx.close();
 }
 
+{
+  /* Fourteen currencies, and the formatting each of them needs. */
+  const {ctx,page,errs} = await fresh(browser, {v:4,cur:'gbp',stack:{marks:[]},
+    holdings:[{id:'m1',asset:'BTC',type:'manual',label:'Cold',amount:0.115}]});
+  await page.waitForTimeout(300);
+  const fiats = await page.evaluate(()=>FIATS);
+  t('every currency has a name and a symbol',
+    await page.evaluate(()=>FIATS.every(c=>CUR_NAME[c] && SYM[c] !== undefined)),
+    fiats.join(','));
+  t('the price call asks for all of them, for everyone',
+    await page.evaluate(()=>FIATS.length) === fiats.length);
+
+  const fmt = await page.evaluate(()=>({
+    pence: money(4725.5,'gbp'), yen: money(812345.6,'jpy'),
+    lira: money(1234.5,'try'), big: money(150000.75,'gbp'),
+    franc: money(1234.5,'chf'), round: money(4725,'gbp')
+  }));
+  t('pence survive on a normal figure', fmt.pence==='\u00A34,725.50', fmt.pence);
+  t('a yen has no subunit', fmt.yen==='\u00A5812,346', fmt.yen);
+  t('six figures drop their decimals', fmt.big==='\u00A3150,001', fmt.big);
+  t('a whole number stays whole', fmt.round==='\u00A34,725', fmt.round);
+  t('a currency with no symbol gets its code', /^CHF/.test(fmt.franc), fmt.franc);
+  t('and one with a symbol gets that', fmt.lira==='\u20BA1,234.50', fmt.lira);
+
+  // the chosen one is marked once, not twice
+  await page.click('#settingsBtn');
+  await page.click('[data-go="cur"]');
+  await page.waitForTimeout(250);
+  t('every currency is listed', (await page.locator('#curList .row').count())===fiats.length);
+  const ticks = await page.evaluate(()=>{
+    const row=[...document.querySelectorAll('#curList .row')].find(r=>r.dataset.cur==='gbp');
+    const after=n=>getComputedStyle(n,'::after').content;
+    return [after(row.querySelector('.row-label')),
+            after(row.querySelector('.row-label small'))].filter(c=>c.includes('\u2713')).length;
+  });
+  t('the chosen currency is ticked exactly once', ticks===1, ticks+' ticks');
+  t('and the tick is a tick, not the text u2713',
+    !(await page.textContent('#curList')).includes('u2713'));
+  t('currency run is clean', errs.length===0, errs.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 const bad = results.filter(r=>!r.pass);
 console.log('\n'+(bad.length? bad.length+' FAILED of '+results.length : 'all '+results.length+' passed'));

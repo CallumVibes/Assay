@@ -216,6 +216,17 @@ body.locked{overflow:hidden}
 .row-label{line-height:1.35}
 .row-sub{line-height:1.35;margin-top:0}
 .chev{color:var(--mute);font-family:var(--mono);font-size:15px;flex:0 0 auto}
+/* One line a currency: fourteen two-line cards is a scroll for a choice
+   you make once. */
+.cur-row{padding:10px 14px;margin-bottom:4px}
+.cur-row .row-label{font-family:var(--mono);font-size:13px;letter-spacing:.06em;gap:10px}
+.cur-row[aria-pressed="true"] .row-label::after{content:none}
+/* A literal tick: CSS does not read \u2713 as an escape, it reads it as the
+   letters u2713, which is exactly what it then puts on the screen. */
+.cur-row[aria-pressed="true"] .row-label small::after{content:" ✓";color:var(--brass)}
+.cur-row .row-label small{font-family:var(--sans);font-size:12.5px;letter-spacing:0;
+  font-weight:400;color:var(--mute)}
+.cur-row.on{border-color:var(--brass)}
 .empty-link{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11.5px;
   letter-spacing:.06em;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .empty-link:hover,.empty-link:focus-visible{color:var(--brass)}
@@ -1115,8 +1126,15 @@ let state = { v:4, cur:'gbp', unit:'', spend:null, custom:null, period:'24h', st
   backup:null, backupSnooze:0, noteAt:0,
   holdings:[], masked:false,
   prices:null, changes:{}, history:{}, installDismissed:false };
-const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', months:'' };
-const CUR_NAME = { gbp:'Pound sterling', usd:'US dollar', eur:'Euro', aud:'Australian dollar' };
+const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', cad:'CA$', chf:'CHF\u00A0',
+  jpy:'\u00A5', nzd:'NZ$', zar:'R', inr:'\u20B9', brl:'R$', try:'\u20BA', ars:'AR$',
+  ngn:'\u20A6', xau:'', xag:'', months:'' };
+const CUR_NAME = { gbp:'Pound sterling', usd:'US dollar', eur:'Euro', aud:'Australian dollar',
+  cad:'Canadian dollar', chf:'Swiss franc', jpy:'Japanese yen', nzd:'New Zealand dollar',
+  zar:'South African rand', inr:'Indian rupee', brl:'Brazilian real', try:'Turkish lira',
+  ars:'Argentine peso', ngn:'Nigerian naira' };
+/* Currencies whose subunit nobody uses. A yen is a yen. */
+const WHOLE_CUR = { jpy:1, krw:1, clp:1, vnd:1, idr:1, huf:1 };
 const METALS = { xau:'gold', xag:'silver' };
 const UNIT_NAME = { xau:'gold', xag:'silver', months:'months of costs', sats:'sats',
   };
@@ -1126,7 +1144,10 @@ function unitName(u){
   if(u === 'custom') return state.custom ? state.custom.name : 'your own unit';
   return UNIT_NAME[u];
 }
-const FIATS = ['gbp','usd','eur','aud'];
+/* Every one of these is asked for on every price call, by every user of
+   the app, so the request stays identical whichever you have chosen. */
+const FIATS = ['gbp','usd','eur','aud','cad','chf','jpy','nzd',
+               'zar','inr','brl','try','ars','ngn'];
 const UNITS = ['sats','xau','xag','months','custom'];   /* not currencies */
 
 /* What portion of the 21 million you hold. Not a unit to price things in \u2014
@@ -1436,9 +1457,11 @@ function coinFmt(n,dp){
 /* Fiat that reads naturally: £10, £12.50, £1,240 */
 function money(n, cur){
   if(!isFinite(n)) n = 0;
+  /* Decimals earn their place below six figures. Past that they are noise
+     on any currency, and on a few of them they are noise at any size. */
+  const dp = (WHOLE_CUR[cur] || Math.abs(n) >= 1e5 || Number.isInteger(n)) ? 0 : 2;
   return (SYM[cur] || '') + n.toLocaleString('en-GB',{
-    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
-    maximumFractionDigits: 2
+    minimumFractionDigits: dp, maximumFractionDigits: dp
   });
 }
 function ago(ts){
@@ -3842,9 +3865,10 @@ function buildCurrencyControls(){
   });
 
   $('#curList').innerHTML = FIATS.map(c =>
-    '<button class="row" type="button" data-cur="'+c+'">'+
-      '<div class="row-main"><div class="row-label">'+c.toUpperCase()+'</div>'+
-      '<div class="row-sub">'+(CUR_NAME[c]||'')+'</div></div></button>').join('');
+    '<button class="row cur-row'+(c === state.cur ? ' on' : '')+'" type="button" data-cur="'+c+'">'+
+      '<div class="row-main"><div class="row-label">'+c.toUpperCase()+
+        '<small>'+escapeHtml(CUR_NAME[c] || '')+'</small></div></div>'+
+      '</button>').join('');
 
   document.querySelectorAll('#curList button').forEach(b => b.onclick = async () => {
     state.cur = b.dataset.cur;
