@@ -66,7 +66,7 @@ const JOURNEY = {
   t('all six holdings render', rows===6, rows+' rows');
   const groups = await page.locator('#ledger .group-head h2').allTextContents();
   t('three asset groups', groups.length===3, groups.join(','));
-  t('cash and metal share a group', groups.includes('Cash and metal'), groups.join(','));
+  t('cash and metal share a group', groups.includes('Cash & metal'), groups.join(','));
 
   // the watched wallet is gone as a kind, and survives as the figure it held
   const kinds = await page.evaluate(()=>JSON.parse(localStorage.getItem('assay:v1'))
@@ -80,6 +80,31 @@ const JOURNEY = {
   const metalRow = await page.locator('#ledger .row', {hasText:'Sovereigns'}).textContent();
   t('metal row shows its weight', /2\.5\s*ozt/.test(metalRow), metalRow);
   t('metal row names the metal', /Gold/.test(metalRow), metalRow);
+  t('and compares it to bitcoin in money, not in grams',
+    !/BTC [\d,.]+\s*(g|ozt|kg)/.test(metalRow), metalRow);
+
+  // the figure and its slice of supply must not run into each other
+  const apart = await page.evaluate(()=>{
+    const f=document.querySelector('#fiat').getBoundingClientRect();
+    const s=document.querySelector('#supply').getBoundingClientRect();
+    return Math.round(s.left - f.left - document.querySelector('#fiat').scrollWidth);
+  });
+  t('the total clears the supply slice', apart >= 8, apart+'px');
+
+  // one coloured bar per group, not one per row
+  const bars = await page.evaluate(()=>[...document.querySelectorAll('#ledger .row')]
+    .filter(r=>parseFloat(getComputedStyle(r).borderLeftWidth) > 1.5).length);
+  t('rows carry no colour bar of their own', bars===0, bars+' rows');
+
+  // every heading on one line
+  const oneLine = await page.evaluate(()=>[...document.querySelectorAll('.group-head')]
+    .every(h=>h.getBoundingClientRect().height < 34));
+  t('group headings stay on one line', oneLine);
+
+  // nothing cut off mid-figure
+  const cut = await page.evaluate(()=>[...document.querySelectorAll('#ledger .row-sub')]
+    .filter(e=>e.scrollHeight > e.clientHeight+1).map(e=>e.textContent));
+  t('no sub-line is clipped', cut.length===0, cut.join(' | '));
 
   for(const u of ['xau','xag','sats','months','']){
     await page.selectOption('#cur', u);

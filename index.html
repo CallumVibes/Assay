@@ -109,7 +109,7 @@ body.locked{overflow:hidden}
 #screenBack{font-size:24px;line-height:0.8;padding-bottom:4px}
 .row.nav .row-label{font-weight:400}
 .row.nav .row-sub{font-family:var(--sans);font-size:12px;white-space:normal}
-.row[aria-pressed="true"]{border-left-color:var(--brass)}
+.row[aria-pressed="true"]{border-color:var(--brass)}
 .row[aria-pressed="true"] .row-label::after{content:" ✓";color:var(--brass)}
 .toast{margin:0 0 16px;padding:11px 13px;border:1px solid var(--patina-lo);border-radius:3px;
   background:#161E1B;color:var(--patina);font-size:12.5px;line-height:1.45;
@@ -133,8 +133,8 @@ body.locked{overflow:hidden}
   line-height:1.05;letter-spacing:-.02em;margin:12px 0 2px;font-variant-numeric:tabular-nums;
   cursor:pointer;user-select:none;-webkit-user-select:none}
 .fiat:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:2px}
-.fiat-row{display:flex;align-items:flex-end;gap:12px}
-.fiat-row .fiat{flex:1 1 auto;min-width:0}
+.fiat-row{display:flex;align-items:flex-end;gap:16px}
+.fiat-row .fiat{flex:1 1 auto;min-width:0;white-space:nowrap}
 /* Quiet, and always there: what you hold of the only 21 million there is,
    whatever the picker above is set to. */
 .supply{flex:0 0 auto;text-align:right;font-family:var(--mono);line-height:1.25;
@@ -174,10 +174,11 @@ body.locked{overflow:hidden}
 /* groups */
 .group{margin-top:26px}
 .group-head{display:flex;align-items:baseline;gap:10px;padding-bottom:8px;
-  margin-bottom:10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+  margin-bottom:10px;border-bottom:1px solid var(--rule);flex-wrap:nowrap}
 .group-head h2{font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase}
 .group-head .tot{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--mute);
-  font-variant-numeric:tabular-nums;white-space:nowrap}
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:100%}
 .chip{font-family:var(--mono);font-size:11px;font-weight:500;
   font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip.up,.chg.up .dir{color:var(--patina)}
@@ -186,25 +187,34 @@ body.locked{overflow:hidden}
 .btc h2{color:var(--brass)}
 .xmr h2{color:var(--patina)}
 .cash h2{color:var(--mute)}
-.cash .row{border-left-color:var(--mute)}
 
 .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
-  padding:13px 14px;background:var(--panel);color:inherit;font:inherit;
-  border:1px solid var(--rule);border-left-width:3px;border-radius:3px;
-  margin-bottom:8px;cursor:pointer;transition:border-color .15s}
-.btc .row{border-left-color:var(--brass-lo)}
-.xmr .row{border-left-color:var(--patina-lo)}
+  padding:11px 14px;background:var(--panel);color:inherit;font:inherit;
+  border:1px solid var(--rule);border-radius:3px;
+  margin-bottom:6px;cursor:pointer;transition:border-color .15s}
+/* The bar used to repeat on every row under a heading that already named
+   the asset, so four of them said one thing four times. The heading keeps
+   the colour; the rows underneath it go quiet. */
+.group-head h2{border-left:3px solid var(--rule);padding-left:9px;margin-left:-12px}
+.btc .group-head h2{border-left-color:var(--brass)}
+.xmr .group-head h2{border-left-color:var(--patina)}
+.cash .group-head h2{border-left-color:var(--mute)}
 .row:hover,.row:focus-visible{border-color:var(--brass-lo)}
 .row-main{flex:1;min-width:0}
 .row-label{font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:7px}
 .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
   color:var(--mute);border:1px solid var(--rule);border-radius:2px;padding:1px 4px;flex:0 0 auto}
 .row-sub{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:3px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .row-sub.alert{color:var(--oxide)}
 .row-amt{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;flex:0 0 auto}
-.row-amt .a{font-size:14.5px;font-weight:500;display:block}
-.row-amt .f{font-size:11.5px;color:var(--mute);display:block;margin-top:2px}
+.row-amt .a{font-size:14.5px;font-weight:500;display:block;line-height:1.35}
+.row-amt .f{font-size:11.5px;color:var(--mute);display:block;line-height:1.35}
+/* Label and amount share a baseline grid, so the column reads straight down
+   whether a row carries a second line or not. */
+.row-main,.row-amt{display:flex;flex-direction:column;justify-content:center;min-height:38px}
+.row-label{line-height:1.35}
+.row-sub{line-height:1.35;margin-top:0}
 .chev{color:var(--mute);font-family:var(--mono);font-size:15px;flex:0 0 auto}
 .empty-link{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11.5px;
   letter-spacing:.06em;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
@@ -2073,6 +2083,7 @@ function render(){
     $('#supply').title = coinFmt(btcAmt,8)+' of 21,000,000 bitcoin';
   }
   $('#btcTot').textContent = coinFmt(btcAmt,8);
+  fitTotal();
   $('#xmrTot').textContent = coinFmt(xmrAmt,6);
 
   const tot = btcVal+xmrVal+cashVal;
@@ -2188,11 +2199,16 @@ function render(){
         const curs = {};
         rows.forEach(h => { curs[h.cur] = (curs[h.cur]||0) + cashNow(h); });
         /* Metal is summed in the weight it is stored in, cash in its own
-           currency; "2.5 ozt + \u00A35,000" says more than one blended figure. */
-        const native = Object.keys(curs).map(c => METALS[c]
-          ? metalFmt(curs[c], 'ozt') : money(curs[c], c)).join(' + ');
+           currency; "2.5 ozt + \u00A35,000" says more than one blended figure \u2014
+           but not at the cost of wrapping the heading onto a second line, so
+           past two kinds the breakdown gives way to the total. */
+        const parts = Object.keys(curs).map(c => METALS[c]
+          ? metalFmt(curs[c], 'ozt') : money(curs[c], c));
+        const native = parts.join(' + ');
         const shown = fiatFmt(cashVal, cur);
-        totText = (native === shown ? shown : native+' \u00B7 '+shown);
+        totText = (native === shown) ? shown
+          : (parts.length > 1 || native.length > 12) ? shown
+          : native+' \u00B7 '+shown;
       }else if(satsOnly && px){
         /* In sats, "\u20BF 0.11541626 \u00b7 11,541,626 sats" is one number twice. */
         totText = fiatFmt(sum*px,cur);
@@ -2202,7 +2218,7 @@ function render(){
       }
       const groupName = asset !== 'CASH' ? (asset==='BTC'?'Bitcoin':'Monero')
         : !rows.some(h => h.type === 'cash') ? 'Metal'
-        : !rows.some(isMetal) ? 'Cash' : 'Cash and metal';
+        : !rows.some(isMetal) ? 'Cash' : 'Cash \u0026 metal';
       head.innerHTML = '<h2>'+groupName+'</h2>' +
         (ac == null ? '' : chip(ac, 1)) +
         '<span class="tot">'+totText+'</span>';
@@ -2224,8 +2240,15 @@ function render(){
           const opp = opportunity(h);
           if(opp && opp.pct != null){
             behind = opp.gap < 0;
-            bits.push((behind ? 'behind buying BTC by ' : 'ahead of buying BTC by ')+
-              fiatFmt(Math.abs(opp.gap), h.cur));
+            /* "ahead of buying BTC by \u2026" never fit the row and was cut off
+               mid-figure, which reads as broken rather than brief. */
+            /* The gap comes back in whatever the holding is denominated in,
+               which for metal is ounces \u2014 "ahead of BTC 77.72 g" answers
+               nothing. Money is the only common ground with bitcoin. */
+            const rate = isMetal(h) ? (fiatRate(h.cur, cur) || 0) : 1;
+            const gapCur = isMetal(h) ? cur : h.cur;
+            bits.push((behind ? 'behind BTC ' : 'ahead of BTC ')+
+              fiatFmt(Math.abs(opp.gap)*rate, gapCur));
           }else if(h.since){
             bits.push('held since '+dateText(h.since));
           }
@@ -2283,6 +2306,24 @@ const UNIT_GROUPS = [
   ['Metal',   ['xau','xag']],
   ['Yours',   ['months','custom']]
 ];
+/* A big total and a long slice can want more room than the card has, and
+   clamp() cannot see the slice. Step the figure down until the pair fit,
+   rather than letting the two run into each other. */
+function fitTotal(){
+  const row = document.querySelector('.fiat-row'), fig = $('#fiat'), sup = $('#supply');
+  if(!row || !fig) return;
+  fig.style.fontSize = '';
+  const wide = sup && !sup.classList.contains('hidden') ? sup.offsetWidth + 16 : 0;
+  const room = row.clientWidth - wide;
+  if(room <= 0) return;
+  let size = parseFloat(getComputedStyle(fig).fontSize), guard = 0;
+  while(fig.scrollWidth > room && size > 21 && guard++ < 60){
+    size -= 1;
+    fig.style.fontSize = size+'px';
+  }
+}
+addEventListener('resize', fitTotal);
+
 function renderUnits(cur){
   const sel = $('#cur');
   /* months and your own unit stay listed before they are set up: choosing
