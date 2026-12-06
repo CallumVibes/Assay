@@ -9,6 +9,20 @@ There is a plain-language guide at [`guide.html`](guide.html), served
 alongside the app — what it is, how to use it, and what it never sends
 anywhere. Settings → How this works links to it.
 
+### The year so far
+
+Settings → Your stack draws up to twelve columns, one a month, from the steps
+between consecutive marks — the marks store totals, so every column is a
+difference. The month in progress is appended as a hatched column and left out
+of the totals, since it is not a mark yet. Scaling is against the largest
+absolute month, and the baseline splits only when some month went backwards,
+so an all-green year gets the full height for its bars. A month of exactly
+nothing draws nothing: an earlier version had a one-pixel minimum, which gave
+every empty month a stripe along the baseline that read as data.
+
+With fewer than two marks there is nothing to difference, so the card says
+when the first measurable month lands instead of drawing an empty chart.
+
 ## Layout
 
 The main screen is the ledger and nothing else. The gear opens Settings, which

@@ -26,4 +26,4 @@ Run the app in real Chrome via Playwright, against mocked upstreams.
               nowhere else, and that erase actually erases.
 - `checkhtml.py` — escape sequences left as literal text, and tag balance.
 
-232 assertions. Every one must pass before a push.
+244 assertions. Every one must pass before a push.

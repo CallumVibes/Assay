@@ -370,6 +370,27 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .stackcard .big em{font-style:normal;font-size:12px;color:var(--mute)}
 .stackcard .note{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px;line-height:1.5}
 .masked .stackcard .big{filter:blur(9px)}
+/* A year of marks, one column a month. Sats stacked, not value: a tall bar
+   is a month you bought, whatever the price was doing. */
+.year h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--mute);font-weight:500;margin:0 0 12px}
+.year-bars{display:flex;align-items:stretch;gap:3px;margin-bottom:6px}
+.year-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.yb-pos{display:flex;align-items:flex-end}
+.yb-neg{display:flex;align-items:flex-start}
+.year-bars .base{border-top:1px solid var(--rule)}
+/* No min-height: a month with nothing in it draws nothing, or every column
+   grows a stripe along the baseline that looks like data. */
+.yb-pos i,.yb-neg i{display:block;width:100%;border-radius:1px}
+.yb-pos i{background:var(--brass-lo)}
+.yb-neg i{background:var(--oxide)}
+.year-col.live .yb-pos i{background:repeating-linear-gradient(135deg,
+  var(--brass-lo) 0 3px,transparent 3px 6px);border:1px solid var(--brass-lo)}
+.year-col span{font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:var(--mute);
+  text-align:center;margin-top:5px;overflow:hidden;white-space:nowrap}
+.year-col.turn span{color:var(--accent-dim)}
+.year-sum{font-family:var(--mono);font-size:11px;color:var(--mute);line-height:1.5}
+.year-sum b{color:var(--bone);font-weight:500}
 .hist{display:flex;align-items:baseline;gap:10px;padding:11px 12px;background:var(--panel);
   border:1px solid var(--rule);border-radius:3px;margin-bottom:6px}
 .hist .when{flex:1;min-width:0;font-family:var(--mono);font-size:12px}
@@ -768,6 +789,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <p class="msg" id="goalMsg"></p>
       </div>
 
+      <div id="yearReview" class="settle hidden" style="margin-bottom:16px"></div>
       <div id="stackList"></div>
       <div class="settle" style="margin-top:16px">
         <p>If the figure HODL’D started from is wrong — it only knows what the ledger said
@@ -2402,7 +2424,75 @@ function renderMark(){
   el.onclick = () => goto('stack');
 }
 
+const MONTH_3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* What you stacked month by month, for up to a year back. The marks hold
+   totals, so every column here is the step between two of them; the last
+   column is the month in progress and is drawn hatched, because it is not
+   a mark yet and can still change. */
+function renderYearReview(){
+  const el = $('#yearReview');
+  const marks = (state.stack && state.stack.marks) || [];
+  if(marks.length < 2){
+    /* One mark is a baseline with nothing to compare it against. Say when
+       this starts being worth looking at rather than showing an empty box. */
+    el.className = 'settle';
+    el.innerHTML = '<div class="year"><h3>The year so far</h3><p class="year-sum">'+
+      (marks.length
+        ? 'One mark so far, taken '+escapeHtml(dateText(marks[0].due))+'. The first month '+
+          'to measure lands '+escapeHtml(dateText(nextMark(marks[0].due)))+', and a column '+
+          'is added here each month after that.'
+        : 'Nothing marked yet. Add some Bitcoin and the first mark is taken straight away.')+
+      '</p></div>';
+    return;
+  }
+
+  const cols = [];
+  for(let i = 1; i < marks.length; i++){
+    cols.push({ d:marks[i].sats - marks[i-1].sats, when:marks[i].due, live:false });
+  }
+  const live = totalSats() - marks[marks.length-1].sats;
+  cols.push({ d:live, when:nextMark(marks[marks.length-1].due), live:true });
+
+  const year = cols.slice(-12);
+  const peak = Math.max(...year.map(c => Math.abs(c.d)), 1);
+  const anyDown = year.some(c => c.d < 0);
+  const UP = anyDown ? 46 : 62, DOWN = anyDown ? 18 : 0;
+
+  const bars = year.map(c => {
+    const d = new Date(c.when + 'T00:00:00Z');
+    const m = d.getUTCMonth();
+    const up = c.d > 0 ? Math.max(1, Math.round(c.d/peak*UP)) : 0;
+    const down = c.d < 0 ? Math.max(1, Math.round(-c.d/peak*DOWN)) : 0;
+    return '<div class="year-col'+(c.live ? ' live' : '')+(m === 0 ? ' turn' : '')+
+      '" title="'+escapeHtml(MONTH_3[m]+' '+d.getUTCFullYear()+': '+satsFmt(c.d)+
+        (c.live ? ', so far' : ''))+'">'+
+      '<div class="yb-pos" style="height:'+UP+'px"><i style="height:'+up+'px"></i></div>'+
+      (DOWN ? '<div class="yb-neg base" style="height:'+DOWN+'px"><i style="height:'+down+'px"></i></div>'
+            : '<div class="base"></div>')+
+      '<span>'+MONTH_3[m]+'</span></div>';
+  }).join('');
+
+  const settled = year.filter(c => !c.live);
+  const net = settled.reduce((t,c) => t + c.d, 0);
+  const best = settled.reduce((b,c) => (b && b.d >= c.d) ? b : c, null);
+  const bestD = best ? new Date(best.when + 'T00:00:00Z') : null;
+  const avg = settled.length ? net/settled.length : 0;
+
+  el.className = 'settle';
+  el.innerHTML = '<div class="year"><h3>The year so far</h3>'+
+    '<div class="year-bars">'+bars+'</div>'+
+    '<p class="year-sum"><b>'+satsFmt(net)+'</b> over '+settled.length+
+      (settled.length === 1 ? ' month' : ' months')+
+      ', averaging <b>'+satsFmt(Math.round(avg))+'</b> a month.'+
+      (best && best.d > 0 ? ' Best was '+MONTH_3[bestD.getUTCMonth()]+', at <b>'+
+        satsFmt(best.d)+'</b>.' : '')+
+      (live !== 0 ? '<br>This month so far: <b>'+satsFmt(Math.round(live))+'</b>, not yet marked.' : '')+
+    '</p></div>';
+}
+
 function renderStackPanel(){
+  renderYearReview();
   const marks = (state.stack && state.stack.marks) || [];
   const list = $('#stackList');
   const now = totalSats();

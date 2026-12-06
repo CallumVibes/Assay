@@ -143,6 +143,55 @@ console.log('\n[17] update signal');
   await ctx.close();
 }
 
+{
+  /* A year of marks, and the sparse states it has to pass through first. */
+  const mk = (d,sats) => ({due:d, at:d, sats, est:0});
+  const year = [];
+  const sats = [4000000,4600000,5050000,5900000,6200000,5800000,
+                6500000,7400000,8000000,8300000,9600000,11000000];
+  ['2025-12','2026-01','2026-02','2026-03','2026-04','2026-05',
+   '2026-06','2026-07','2026-08','2026-09','2026-10','2026-11']
+    .forEach((m,i)=>year.push(mk(m+'-21', sats[i])));
+
+  for(const [name, marks, cols] of [
+      ['nothing marked', [], 0],
+      ['one mark', [mk('2026-11-21',11000000)], 0],
+      ['three marks', year.slice(-3), 3],
+      ['a full year', year, 12]]){
+    const {ctx,page,errs} = await fresh(browser, {v:4,cur:'gbp',stack:{marks},
+      holdings:[{id:'m1',asset:'BTC',type:'manual',label:'Cold',amount:0.115}]});
+    await page.waitForTimeout(300);
+    await page.click('#settingsBtn');
+    await page.click('[data-go="stack"]');
+    await page.waitForTimeout(300);
+    t('the review copes with '+name,
+      (await page.locator('.year-col').count())===cols && errs.length===0,
+      name+': '+(await page.locator('.year-col').count())+' cols, '+errs.join(' | '));
+    if(cols === 0){
+      t('and says when it starts filling ('+name+')',
+        /first mark|lands/.test(await page.textContent('#yearReview')));
+    }
+    if(cols === 12){
+      const txt = (await page.textContent('#yearReview')).replace(/\s+/g,' ');
+      t('it counts only settled months', /over 11 months/.test(txt), txt.slice(0,90));
+      t('it names the best one', /Best was Nov/.test(txt), txt.slice(0,120));
+      t('and keeps the month in progress separate', /not yet marked/.test(txt));
+      t('a year never grows a thirteenth column',
+        (await page.locator('.year-col').count())===12);
+      /* a losing month must read as a loss, not as a short win */
+      const down = await page.evaluate(()=>[...document.querySelectorAll('.year-col')]
+        .filter(c=>c.querySelector('.yb-neg i') &&
+                   c.querySelector('.yb-neg i').getBoundingClientRect().height > 0).length);
+      t('a month that went backwards is drawn below the line', down===1, down+' down');
+      /* and an empty month must not draw a sliver that looks like data */
+      const ghosts = await page.evaluate(()=>[...document.querySelectorAll('.yb-neg i')]
+        .filter(i=>{const h=i.getBoundingClientRect().height; return h>0 && h<1.5;}).length);
+      t('an empty month draws nothing at all', ghosts===0, ghosts+' slivers');
+    }
+    await ctx.close();
+  }
+}
+
 await browser.close();
 const bad = results.filter(r=>!r.pass);
 console.log('\n'+(bad.length? bad.length+' FAILED of '+results.length : 'all '+results.length+' passed'));
