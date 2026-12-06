@@ -485,12 +485,13 @@ six places once; that is how a list drifts out of step with itself.
 
 Two of the units are derived rather than fetched.
 
-**Shares of the supply** divides 21,000,000 BTC by a round count of people
-alive, giving about 0.00256 BTC each, and reads your stack as a count of those
-even shares. It needs no rate and works offline; priced in shares, bitcoin is
-flat by definition, exactly as it is in sats, and Monero's move is its move
-against bitcoin. The population figure is not a measurement and does not need
-to be — it exists to turn a number nobody can feel into one anybody can.
+**Supply** is the stack over 21,000,000 — what portion of every bitcoin that
+will ever exist you hold. Held internally in parts per billion, because the
+price table needs one fixed unit, and displayed as ppb, ppm or a percentage
+depending on size, since `0.00000055%` is not a figure anyone can read. It
+needs no rate and works offline; priced in supply, bitcoin is flat by
+definition, exactly as it is in sats, and Monero's slice is what it could
+buy.
 
 **A unit you name** is the `months` mechanic generalised: a word and a price,
 stored on device, dividing the total. "Weekly shops" at £85 turns a stack into

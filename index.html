@@ -1073,7 +1073,9 @@ const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', mon
 const CUR_NAME = { gbp:'Pound sterling', usd:'US dollar', eur:'Euro', aud:'Australian dollar' };
 const METALS = { xau:'gold', xag:'silver' };
 const UNIT_NAME = { xau:'gold', xag:'silver', months:'months of costs', sats:'sats',
-  share:'shares of the supply' };
+  share:'supply' };
+/* Read under the total, where "in supply" would be nonsense. */
+const UNIT_HINT = { share:'as a share of 21 million' };
 /* A unit you name yourself resolves at read time, so renaming it renames it
    everywhere at once. */
 function unitName(u){
@@ -1083,11 +1085,11 @@ function unitName(u){
 const FIATS = ['gbp','usd','eur','aud'];
 const UNITS = ['xau','xag','sats','months','share','custom'];   /* not currencies */
 
-/* 21 million bitcoin over a round count of people alive. The figure is not a
-   measurement and does not need to be: it is there to turn a number nobody
-   can feel into one everybody can. */
-const WORLD_POP = 8.2e9;
-const SHARE_SATS = 21e6 * 1e8 / WORLD_POP;   /* one person's even share, in sats */
+/* What portion of the 21 million you hold. Held internally in parts per
+   billion, because one unit has to be fixed for the price table \u2014 the
+   display picks ppb, ppm or a percentage to suit the size of it. */
+const SUPPLY_BTC = 21e6;
+const PPB_PER_BTC = 1e9/SUPPLY_BTC;
 const isUnit = v => UNITS.indexOf(v) > -1;
 const isFiat = v => FIATS.indexOf(v) > -1;
 const PERIODS = ['24h','7d','30d','1y'];
@@ -1306,21 +1308,29 @@ function unitParts(n, cur){
   if(METALS[cur]) return goldParts(n);
   if(cur === 'months') return monthsParts(n);
   if(cur === 'sats') return { v:Math.round(n), dp:0, unit:'sats' };
-  if(cur === 'share') return { v:n, dp:(Math.abs(n) < 10 ? 2 : 1),
-    unit:(Math.abs(n) >= 0.995 && Math.abs(n) < 1.005) ? 'share' : 'shares' };
+  if(cur === 'share'){
+    /* A stack is a tiny slice of 21 million, and 0.00000055% is not a figure
+       anyone can read. Step the unit up as the slice grows, so it always
+       lands on two or three digits you can actually hold in your head. */
+    const a = Math.abs(n);
+    if(a >= 1e7) return { v:n/1e7, dp:2, unit:'%' };            /* 1e7 ppb = 1% */
+    if(a >= 1e3) return { v:n/1e3, dp:(a >= 1e5 ? 1 : 2), unit:'ppm' };
+    return { v:n, dp:(a >= 100 ? 1 : 2), unit:'ppb' };
+  }
   if(cur === 'custom' && state.custom) return { v:n, dp:(Math.abs(n) < 10 ? 2 : 1),
     unit:state.custom.name };
   return null;
 }
 function fiatFmt(n, cur){
   const p = unitParts(n, cur);
-  if(p) return p.v.toLocaleString('en-GB',{minimumFractionDigits:p.dp,maximumFractionDigits:p.dp})+' '+p.unit;
+  if(p) return p.v.toLocaleString('en-GB',{minimumFractionDigits:p.dp,maximumFractionDigits:p.dp})+
+    (p.unit === '%' ? '' : ' ')+p.unit;   /* "1.19 %" is not how a percentage is written */
   return SYM[cur] + n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
 function bigValue(n, cur){
   const p = unitParts(n, cur);
   if(p) return p.v.toLocaleString('en-GB',{minimumFractionDigits:p.dp,maximumFractionDigits:p.dp})+
-    '<span class="sym"> '+p.unit+'</span>';
+    '<span class="sym">'+(p.unit === '%' ? '' : ' ')+p.unit+'</span>';
   return '<span class="sym">'+SYM[cur]+'</span>'+
     n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
@@ -1350,15 +1360,15 @@ function deriveSats(){
 
 /* Months is not a market price — it is your own number, folded into the
    price table so every calculation downstream works unchanged. */
-/* Priced in shares, a bitcoin is a fixed number of them \u2014 the supply does
-   not move, so this needs no rate and works offline. */
+/* The supply does not move, so a bitcoin is a fixed slice of it: this needs
+   no rate and works offline. Monero's slice is what it could buy. */
 function deriveShare(){
   const p = state.prices;
   if(!p || !p.btc) return;
-  p.btc.share = SATS/SHARE_SATS;
+  p.btc.share = PPB_PER_BTC;
   delete p.btc.share_24h_change;        /* nothing can move against itself */
   const base = FIATS.find(c => p.btc[c] != null && p.xmr && p.xmr[c] != null);
-  if(base && p.btc[base]) p.xmr.share = p.xmr[base]/p.btc[base]*(SATS/SHARE_SATS);
+  if(base && p.btc[base]) p.xmr.share = p.xmr[base]/p.btc[base]*PPB_PER_BTC;
 }
 /* The same divide-by-a-figure as months, with a figure and a word you chose. */
 function deriveCustom(){
@@ -1923,8 +1933,8 @@ function assetChange(asset, cur, period){
   /* Priced in sats, Bitcoin is flat by definition and Monero's move is its
      move against Bitcoin. Derived, never fetched: CoinGecko's sats series
      carries the same 1% drift as its sats rate. */
-  /* Shares are sats by another name: the supply is fixed, so bitcoin cannot
-     move against them and Monero's move is its move against bitcoin. */
+  /* A slice of a fixed supply behaves like sats: bitcoin cannot move against
+     it, and Monero's move is its move against bitcoin. */
   if(cur === 'sats' || cur === 'share'){
     if(asset === 'BTC') return 0;
     const base = state.cur;
@@ -2029,7 +2039,8 @@ function render(){
   }else{
     $('#totalLabel').textContent = 'Total held';
     $('#fiat').innerHTML = bigValue(btcVal+xmrVal+cashVal, cur);
-    $('#unitHint').textContent = unitName(cur) ? 'in '+unitName(cur) : 'in '+cur.toUpperCase();
+    $('#unitHint').textContent = UNIT_HINT[cur]
+      || (unitName(cur) ? 'in '+unitName(cur) : 'in '+cur.toUpperCase());
   }
   renderStackLine(lead, fiatText, unitText);
   renderUnits(cur);
@@ -2077,7 +2088,8 @@ function render(){
        did too, so the headline percentage can be checked. */
     const own = unitOwnChange(cur, state.period);
     const up = unitPrice(cur);
-    if(own != null && cur !== 'months'){
+    /* The supply is fixed, so there is no move of its own to report. */
+    if(own != null && cur !== 'months' && cur !== 'share'){
       /* a sat is worth a small fraction of a penny; "£0.00" says nothing */
       const bit = (unitName(cur) || cur)+' '+
         (up && up >= 0.005 ? money(up, state.cur)+' ' : '')+
@@ -2085,6 +2097,8 @@ function render(){
       line += '   \u00B7   '+bit;
     }else if(cur === 'months'){
       line += '   \u00B7   same % as '+state.cur.toUpperCase()+', costs are fixed';
+    }else if(cur === 'share'){
+      line += '   \u00B7   21,000,000 \u20BF, and never any more';
     }
     $('#prices').textContent = line;
   }
@@ -2248,7 +2262,7 @@ function render(){
 }
 
 /* Currency lives in Settings; this only lists what to price against. */
-const UNIT_LABEL = { xau:'GOLD', xag:'SILVER', sats:'SATS', months:'MONTHS', share:'SHARE' };
+const UNIT_LABEL = { xau:'GOLD', xag:'SILVER', sats:'SATS', months:'MONTHS', share:'SUPPLY' };
 /* Built on each render, because one of the labels is a word you chose. */
 function unitList(){
   return UNITS.map(u => ({ u:u, label: u === 'custom'

@@ -241,20 +241,31 @@ console.log('\n[6] share of supply, and a unit you name');
   await page.waitForTimeout(300);
 
   const opts = await page.$$eval('#cur option', o=>o.map(x=>x.value));
-  t('share needs no setup to appear', opts.includes('share'), opts.join(','));
+  t('supply needs no setup to appear', opts.includes('share'), opts.join(','));
   t('a unit you name is offered too', opts.includes('custom'), opts.join(','));
 
   await page.selectOption('#cur','share');
   await page.waitForTimeout(250);
-  // 21,000,000 over 8.2bn people is 0.00256 BTC each, so 0.115 BTC is ~44.9 of them
-  const shares = (await page.textContent('#fiat')).trim();
-  t('the stack reads as whole shares', /^44\.9\d? shares/.test(shares), shares);
-  t('and the hint says what they are',
-    /shares of the supply/.test(await page.textContent('#unitHint')));
+  // 0.115 of 21,000,000 is 5.48 parts per billion of the whole supply
+  const slice = (await page.textContent('#fiat')).trim();
+  t('a small stack reads in parts per billion', /^5\.48 ppb/.test(slice), slice);
+  t('and the hint says of what',
+    /share of 21 million/.test(await page.textContent('#unitHint')));
 
-  // the supply cannot move, so bitcoin cannot move against it
-  const chip = await page.textContent('#chip').catch(()=>'');
-  t('bitcoin is flat priced in shares', !/[0-9]\.[0-9]%/.test(chip) || /0\.0%/.test(chip), chip);
+  // the unit steps up so the figure never becomes a row of zeroes
+  const sized = await page.evaluate(()=>{
+    const out = {};
+    for(const [k,v] of [['ppb',0.115],['ppm',21],['pct',250000]]){
+      state.holdings = [{id:'s',asset:'BTC',type:'manual',label:'S',amount:v}];
+      render(); out[k] = document.querySelector('#fiat').textContent.trim();
+    }
+    return out;
+  });
+  t('21 BTC is a part per million', /^1\.00 ppm/.test(sized.ppm), sized.ppm);
+  t('a big holder sees a percentage', /^1\.19%/.test(sized.pct), sized.pct);
+  t('and a percentage is written without a gap', !/ %/.test(sized.pct), sized.pct);
+  await page.reload({waitUntil:'networkidle'});
+  await page.waitForTimeout(350);
 
   // name one
   await page.click('#settingsBtn');
@@ -305,12 +316,12 @@ console.log('\n[6] share of supply, and a unit you name');
   const {ctx,page,errs} = await fresh(browser, saved);
   await page.waitForTimeout(400);
   const opts = await page.$$eval('#cur option', o=>o.map(x=>x.value));
-  t('share survives a cold boot with no network', opts.includes('share'), opts.join(','));
+  t('supply survives a cold boot with no network', opts.includes('share'), opts.join(','));
   t('so does a unit you named', opts.includes('custom'), opts.join(','));
   t('the saved unit is still the one shown',
     (await page.inputValue('#cur'))==='share', await page.inputValue('#cur'));
   const fig = (await page.textContent('#fiat')).trim();
-  t('and the total is in shares offline', /shares/.test(fig), fig);
+  t('and the total is a slice of supply offline', /pp[bm]|%/.test(fig), fig);
   t('cold boot is clean', errs.length===0, errs.join(' | '));
   setFailNet(false);
   await ctx.close();
