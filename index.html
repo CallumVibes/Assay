@@ -2093,6 +2093,10 @@ function render(){
       if(!rows.length) return;
       const px = asset==='BTC' ? btcPx : asset==='XMR' ? xmrPx : null;
       const sum = asset==='BTC' ? btcAmt : asset==='XMR' ? xmrAmt : 0;
+      /* Sats are bitcoin, so pricing bitcoin in sats restates the amount.
+         Lead with sats and drop the aside; Monero and cash still gain
+         something from being shown in sats. */
+      const satsOnly = (asset === 'BTC' && cur === 'sats');
 
       const sec = document.createElement('section');
       sec.className = 'group '+(asset==='BTC'?'btc':asset==='XMR'?'xmr':'cash');
@@ -2106,6 +2110,9 @@ function render(){
         const native = Object.keys(curs).map(c => money(curs[c], c)).join(' + ');
         const shown = fiatFmt(cashVal, cur);
         totText = (native === shown ? shown : native+' \u00B7 '+shown);
+      }else if(satsOnly && px){
+        /* In sats, "\u20BF 0.11541626 \u00b7 11,541,626 sats" is one number twice. */
+        totText = fiatFmt(sum*px,cur);
       }else{
         totText = (asset==='BTC'?'\u20BF ':'\u0271 ')+coinFmt(sum,8)+
           (px ? ' \u00B7 '+fiatFmt(sum*px,cur) : '');
@@ -2169,8 +2176,9 @@ function render(){
             (h.type==='dca' ? '<span class="tag est">est.</span>' : '')+'</div>'+
             (sub ? '<div class="row-sub'+((moved || behind)?' alert':'')+'">'+sub+'</div>' : '')+'</div>'+
           '<div class="row-amt"><span class="a">'+(h.type==='dca'?'\u007E':'')+
-            (h.type==='cash' ? money(amt, h.cur) : coinFmt(amt,8))+'</span>'+
-            (val != null && !(h.type==='cash' && h.cur===cur)
+            (satsOnly && val != null ? fiatFmt(val,cur)
+              : h.type==='cash' ? money(amt, h.cur) : coinFmt(amt,8))+'</span>'+
+            (val != null && !(satsOnly) && !(h.type==='cash' && h.cur===cur)
               ? '<span class="f">'+fiatFmt(val,cur)+'</span>' : '')+'</div>'+
           '<span class="chev" aria-hidden="true">\u203A</span>';
         btn.onclick = () => openEdit(h.id);
