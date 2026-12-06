@@ -481,17 +481,17 @@ cash and living-costs forms — is generated from those at boot, and the price
 request builds its `vs_currencies` from the same list. They were hardcoded in
 six places once; that is how a list drifts out of step with itself.
 
-### Units that need no price
+### Your slice of the supply
 
-Two of the units are derived rather than fetched.
+What portion of the 21,000,000 you hold sits beside the total, always, and is
+not one of the units you can pick. It was a unit first, which was wrong twice
+over: it put a fixed fact behind a choice, and pricing Monero in it produced a
+figure answering no question anyone had asked. It is Bitcoin-only, computed
+from the ledger with no rate and no request, and written as ppb, ppm or a
+percentage depending on size, because `0.00000055%` is not a figure anyone can
+read. An old `share` unit setting falls back to the currency on load.
 
-**Supply** is the stack over 21,000,000 — what portion of every bitcoin that
-will ever exist you hold. Held internally in parts per billion, because the
-price table needs one fixed unit, and displayed as ppb, ppm or a percentage
-depending on size, since `0.00000055%` is not a figure anyone can read. It
-needs no rate and works offline; priced in supply, bitcoin is flat by
-definition, exactly as it is in sats, and Monero's slice is what it could
-buy.
+### A unit that needs no price
 
 **A unit you name** is the `months` mechanic generalised: a word and a price,
 stored on device, dividing the total. "Weekly shops" at £85 turns a stack into

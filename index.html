@@ -133,6 +133,15 @@ body.locked{overflow:hidden}
   line-height:1.05;letter-spacing:-.02em;margin:12px 0 2px;font-variant-numeric:tabular-nums;
   cursor:pointer;user-select:none;-webkit-user-select:none}
 .fiat:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:2px}
+.fiat-row{display:flex;align-items:flex-end;gap:12px}
+.fiat-row .fiat{flex:1 1 auto;min-width:0}
+/* Quiet, and always there: what you hold of the only 21 million there is,
+   whatever the picker above is set to. */
+.supply{flex:0 0 auto;text-align:right;font-family:var(--mono);line-height:1.25;
+  padding-bottom:7px;color:var(--mute)}
+.supply b{display:block;font-size:13px;font-weight:500;color:var(--accent-dim);
+  font-variant-numeric:tabular-nums}
+.supply span{display:block;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase}
 .eyebrow em{font-style:normal;color:var(--accent-dim);margin-left:6px}
 .fiat .sym{color:var(--brass);font-weight:400}
 .chg{font-family:var(--mono);font-size:12.5px;margin-top:7px;
@@ -384,7 +393,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 .notes p+p{margin-top:9px}
 .notes b{color:var(--bone);font-weight:600}
 .hidden{display:none !important}
-.masked .fiat,.masked .row-amt,.masked .coinline,.masked .tot{filter:blur(9px)}
+.masked .fiat,.masked .supply b,.masked .row-amt,.masked .coinline,.masked .tot{filter:blur(9px)}
 :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
@@ -429,8 +438,13 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <span><span id="totalLabel">Total held</span> <em id="unitHint">in GBP</em></span>
         <select class="cur-select" id="cur" aria-label="Priced in"></select>
       </div>
-      <div class="fiat" id="fiat" role="button" tabindex="0"
-        aria-label="Total held. Tap to switch between cash and gold.">£0.00</div>
+      <div class="fiat-row">
+        <div class="fiat" id="fiat" role="button" tabindex="0"
+          aria-label="Total held. Tap to switch between cash and gold.">£0.00</div>
+        <div class="supply hidden" id="supply">
+          <b id="supplyFig"></b><span>of 21M</span>
+        </div>
+      </div>
       <button class="stackline hidden" id="stackLine" type="button"></button>
       <div class="chg hidden" id="chg"></div>
       <div class="coinline">
@@ -1073,9 +1087,7 @@ const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', mon
 const CUR_NAME = { gbp:'Pound sterling', usd:'US dollar', eur:'Euro', aud:'Australian dollar' };
 const METALS = { xau:'gold', xag:'silver' };
 const UNIT_NAME = { xau:'gold', xag:'silver', months:'months of costs', sats:'sats',
-  share:'supply' };
-/* Read under the total, where "in supply" would be nonsense. */
-const UNIT_HINT = { share:'as a share of 21 million' };
+  };
 /* A unit you name yourself resolves at read time, so renaming it renames it
    everywhere at once. */
 function unitName(u){
@@ -1083,13 +1095,22 @@ function unitName(u){
   return UNIT_NAME[u];
 }
 const FIATS = ['gbp','usd','eur','aud'];
-const UNITS = ['xau','xag','sats','months','share','custom'];   /* not currencies */
+const UNITS = ['sats','xau','xag','months','custom'];   /* not currencies */
 
-/* What portion of the 21 million you hold. Held internally in parts per
-   billion, because one unit has to be fixed for the price table \u2014 the
-   display picks ppb, ppm or a percentage to suit the size of it. */
+/* What portion of the 21 million you hold. Not a unit to price things in \u2014
+   it answers a question of its own and sits on the total card whatever the
+   picker says. Worked out in parts per billion and stepped up from there,
+   because 0.00000055% is not a figure anyone can read. */
 const SUPPLY_BTC = 21e6;
-const PPB_PER_BTC = 1e9/SUPPLY_BTC;
+function supplyText(btc){
+  if(!(btc > 0)) return null;
+  const ppb = btc/SUPPLY_BTC*1e9;
+  const p = ppb >= 1e7 ? { v:ppb/1e7, dp:2, u:'%' }
+          : ppb >= 1e3 ? { v:ppb/1e3, dp:(ppb >= 1e5 ? 1 : 2), u:'ppm' }
+          : { v:ppb, dp:(ppb >= 100 ? 1 : 2), u:'ppb' };
+  return p.v.toLocaleString('en-GB',{minimumFractionDigits:p.dp,maximumFractionDigits:p.dp})+
+    (p.u === '%' ? '' : ' ')+p.u;
+}
 const isUnit = v => UNITS.indexOf(v) > -1;
 const isFiat = v => FIATS.indexOf(v) > -1;
 const PERIODS = ['24h','7d','30d','1y'];
@@ -1179,6 +1200,7 @@ function migrate(s){
   if(typeof s.backupSnooze !== 'number') s.backupSnooze = 0;
   if(s.restored && !s.restored.from) s.restored = null;
   if(!s.period) s.period = '24h';
+  if(s.unit === 'share') s.unit = '';   /* supply is a fixture now, not a unit */
   /* A unit you named must still make sense: a blank name or a zero price
      would put an unusable option in the picker. */
   if(s.custom && !(s.custom.name && String(s.custom.name).trim() && s.custom.amount > 0
@@ -1308,15 +1330,6 @@ function unitParts(n, cur){
   if(METALS[cur]) return goldParts(n);
   if(cur === 'months') return monthsParts(n);
   if(cur === 'sats') return { v:Math.round(n), dp:0, unit:'sats' };
-  if(cur === 'share'){
-    /* A stack is a tiny slice of 21 million, and 0.00000055% is not a figure
-       anyone can read. Step the unit up as the slice grows, so it always
-       lands on two or three digits you can actually hold in your head. */
-    const a = Math.abs(n);
-    if(a >= 1e7) return { v:n/1e7, dp:2, unit:'%' };            /* 1e7 ppb = 1% */
-    if(a >= 1e3) return { v:n/1e3, dp:(a >= 1e5 ? 1 : 2), unit:'ppm' };
-    return { v:n, dp:(a >= 100 ? 1 : 2), unit:'ppb' };
-  }
   if(cur === 'custom' && state.custom) return { v:n, dp:(Math.abs(n) < 10 ? 2 : 1),
     unit:state.custom.name };
   return null;
@@ -1345,7 +1358,6 @@ const SATS = 1e8;
    is now one function and no way to call half of it. */
 function deriveUnits(){
   deriveSats();
-  deriveShare();
   deriveMonths();
   deriveCustom();
 }
@@ -1360,16 +1372,6 @@ function deriveSats(){
 
 /* Months is not a market price — it is your own number, folded into the
    price table so every calculation downstream works unchanged. */
-/* The supply does not move, so a bitcoin is a fixed slice of it: this needs
-   no rate and works offline. Monero's slice is what it could buy. */
-function deriveShare(){
-  const p = state.prices;
-  if(!p || !p.btc) return;
-  p.btc.share = PPB_PER_BTC;
-  delete p.btc.share_24h_change;        /* nothing can move against itself */
-  const base = FIATS.find(c => p.btc[c] != null && p.xmr && p.xmr[c] != null);
-  if(base && p.btc[base]) p.xmr.share = p.xmr[base]/p.btc[base]*PPB_PER_BTC;
-}
 /* The same divide-by-a-figure as months, with a figure and a word you chose. */
 function deriveCustom(){
   const c = state.custom;
@@ -1681,7 +1683,7 @@ function changeCur(){
   /* months and sats are both derived from the base currency's figures */
   if(c === 'months') return state.spend ? state.spend.cur : state.cur;
   if(c === 'custom') return state.custom ? state.custom.cur : state.cur;
-  if(c === 'sats' || c === 'share') return state.cur;
+  if(c === 'sats') return state.cur;
   return c;
 }
 
@@ -1933,9 +1935,7 @@ function assetChange(asset, cur, period){
   /* Priced in sats, Bitcoin is flat by definition and Monero's move is its
      move against Bitcoin. Derived, never fetched: CoinGecko's sats series
      carries the same 1% drift as its sats rate. */
-  /* A slice of a fixed supply behaves like sats: bitcoin cannot move against
-     it, and Monero's move is its move against bitcoin. */
-  if(cur === 'sats' || cur === 'share'){
+  if(cur === 'sats'){
     if(asset === 'BTC') return 0;
     const base = state.cur;
     const x = assetChange('XMR', base, period), b = assetChange('BTC', base, period);
@@ -2039,8 +2039,7 @@ function render(){
   }else{
     $('#totalLabel').textContent = 'Total held';
     $('#fiat').innerHTML = bigValue(btcVal+xmrVal+cashVal, cur);
-    $('#unitHint').textContent = UNIT_HINT[cur]
-      || (unitName(cur) ? 'in '+unitName(cur) : 'in '+cur.toUpperCase());
+    $('#unitHint').textContent = unitName(cur) ? 'in '+unitName(cur) : 'in '+cur.toUpperCase();
   }
   renderStackLine(lead, fiatText, unitText);
   renderUnits(cur);
@@ -2064,6 +2063,14 @@ function render(){
   $('#ownSummary').textContent = state.custom
     ? money(state.custom.amount, state.custom.cur)+' a '+state.custom.name.replace(/s$/,'')
     : 'Not set \u2014 a thing you buy, as a unit';
+  /* Bitcoin only: there is no fixed supply of pounds to hold a share of,
+     and Monero's is a different 21 million nobody counts that way. */
+  const slice = supplyText(btcAmt);
+  $('#supply').classList.toggle('hidden', !slice);
+  if(slice){
+    $('#supplyFig').textContent = slice;
+    $('#supply').title = coinFmt(btcAmt,8)+' of 21,000,000 bitcoin';
+  }
   $('#btcTot').textContent = coinFmt(btcAmt,8);
   $('#xmrTot').textContent = coinFmt(xmrAmt,6);
 
@@ -2088,8 +2095,7 @@ function render(){
        did too, so the headline percentage can be checked. */
     const own = unitOwnChange(cur, state.period);
     const up = unitPrice(cur);
-    /* The supply is fixed, so there is no move of its own to report. */
-    if(own != null && cur !== 'months' && cur !== 'share'){
+    if(own != null && cur !== 'months'){
       /* a sat is worth a small fraction of a penny; "£0.00" says nothing */
       const bit = (unitName(cur) || cur)+' '+
         (up && up >= 0.005 ? money(up, state.cur)+' ' : '')+
@@ -2097,8 +2103,6 @@ function render(){
       line += '   \u00B7   '+bit;
     }else if(cur === 'months'){
       line += '   \u00B7   same % as '+state.cur.toUpperCase()+', costs are fixed';
-    }else if(cur === 'share'){
-      line += '   \u00B7   21,000,000 \u20BF, and never any more';
     }
     $('#prices').textContent = line;
   }
@@ -2262,7 +2266,7 @@ function render(){
 }
 
 /* Currency lives in Settings; this only lists what to price against. */
-const UNIT_LABEL = { xau:'GOLD', xag:'SILVER', sats:'SATS', months:'MONTHS', share:'SUPPLY' };
+const UNIT_LABEL = { xau:'GOLD', xag:'SILVER', sats:'SATS', months:'MONTHS' };
 /* Built on each render, because one of the labels is a word you chose. */
 function unitList(){
   return UNITS.map(u => ({ u:u, label: u === 'custom'
@@ -2270,13 +2274,29 @@ function unitList(){
     : UNIT_LABEL[u] }));
 }
 
+/* Seven flat options read as one undifferentiated list, and the two that
+   need you to set something up sat beside the five that do not. Grouped by
+   what a unit actually is, in the order the total cycles through them. */
+const UNIT_GROUPS = [
+  ['Bitcoin', ['sats']],
+  ['Metal',   ['xau','xag']],
+  ['Yours',   ['months','custom']]
+];
 function renderUnits(cur){
   const sel = $('#cur');
-  const opts = ['<option value="">'+state.cur.toUpperCase()+'</option>'].concat(
-    unitList().filter(d => d.u === 'months' || (d.u === 'custom' && !state.custom) || unitReady(d.u))
-      .map(d => '<option value="'+d.u+'">'+d.label+'</option>'));
-  if(opts.length === 1) opts.push('<option value="" disabled>no other prices yet</option>');
-  sel.innerHTML = opts.join('');
+  /* months and your own unit stay listed before they are set up: choosing
+     one opens the screen that sets it, which is how you find out it exists */
+  const offer = u => u === 'months' || (u === 'custom' && !state.custom) || unitReady(u);
+  const label = {};
+  unitList().forEach(d => { label[d.u] = d.label; });
+  let html = '<option value="">'+state.cur.toUpperCase()+'</option>', any = false;
+  UNIT_GROUPS.forEach(g => {
+    const inner = g[1].filter(offer)
+      .map(u => '<option value="'+u+'">'+escapeHtml(label[u])+'</option>').join('');
+    if(inner){ any = true; html += '<optgroup label="'+g[0]+'">'+inner+'</optgroup>'; }
+  });
+  if(!any) html += '<option value="" disabled>no other prices yet</option>';
+  sel.innerHTML = html;
   sel.value = (state.unit && unitReady(state.unit)) ? state.unit : '';
 }
 

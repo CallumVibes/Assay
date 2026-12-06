@@ -7,8 +7,8 @@ Run the app in real Chrome via Playwright, against mocked upstreams.
 
 - `run.js`  — boot in both themes, every unit, a full six-holding session,
               the migration of old watched wallets into typed amounts,
-              gold and silver by weight, the supply slice and a unit you
-              name, privacy of every outbound request, and script injection.
+              gold and silver by weight, the supply slice on the total card
+              and a unit you name, privacy of every outbound request, and script injection.
 - `run2.js` — backup encryption round trip, twenty corrupt or legacy states,
               offline and broken upstreams.
 - `run3.js` — privacy after hardening, the content policy blocking
@@ -26,4 +26,4 @@ Run the app in real Chrome via Playwright, against mocked upstreams.
               nowhere else, and that erase actually erases.
 - `checkhtml.py` — escape sequences left as literal text, and tag balance.
 
-222 assertions. Every one must pass before a push.
+225 assertions. Every one must pass before a push.

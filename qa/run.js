@@ -234,36 +234,51 @@ console.log('\n[5] gold and silver, by weight');
 
 
 // ───────────────────────────────── 6. units you don't have to fetch
-console.log('\n[6] share of supply, and a unit you name');
+console.log('\n[6] the supply fixture, and a unit you name');
 {
   const {ctx,page,errs} = await fresh(browser, {v:4,cur:'gbp',stack:{marks:[]},
     holdings:[{id:'m1',asset:'BTC',type:'manual',label:'Cold',amount:0.115}]});
   await page.waitForTimeout(300);
 
   const opts = await page.$$eval('#cur option', o=>o.map(x=>x.value));
-  t('supply needs no setup to appear', opts.includes('share'), opts.join(','));
-  t('a unit you name is offered too', opts.includes('custom'), opts.join(','));
+  t('supply is not one of the units', !opts.includes('share'), opts.join(','));
+  const shape = await page.evaluate(()=>[...document.querySelector('#cur').children]
+    .map(c=>c.tagName==='OPTGROUP'
+      ? c.label+':'+[...c.children].map(o=>o.value).join('+')
+      : 'top:'+c.value));
+  t('the picker is grouped by what a unit is',
+    shape.join(' ')==='top: Bitcoin:sats Metal:xau+xag Yours:months+custom',
+    shape.join(' '));
+  t('a unit you name is offered', opts.includes('custom'), opts.join(','));
 
-  await page.selectOption('#cur','share');
-  await page.waitForTimeout(250);
   // 0.115 of 21,000,000 is 5.48 parts per billion of the whole supply
-  const slice = (await page.textContent('#fiat')).trim();
-  t('a small stack reads in parts per billion', /^5\.48 ppb/.test(slice), slice);
-  t('and the hint says of what',
-    /share of 21 million/.test(await page.textContent('#unitHint')));
+  const slice = (await page.textContent('#supplyFig')).trim();
+  t('the supply slice sits on the total card', /^5\.48 ppb$/.test(slice), slice);
+  t('and says what it is of', /of 21M/.test(await page.textContent('#supply')));
+
+  // it is a fixture, so the unit above it changes nothing about it
+  await page.selectOption('#cur','xau');
+  await page.waitForTimeout(250);
+  t('priced in gold it is unchanged',
+    (await page.textContent('#supplyFig')).trim()==='5.48 ppb');
+  await page.selectOption('#cur','');
+  await page.waitForTimeout(200);
 
   // the unit steps up so the figure never becomes a row of zeroes
   const sized = await page.evaluate(()=>{
     const out = {};
-    for(const [k,v] of [['ppb',0.115],['ppm',21],['pct',250000]]){
-      state.holdings = [{id:'s',asset:'BTC',type:'manual',label:'S',amount:v}];
-      render(); out[k] = document.querySelector('#fiat').textContent.trim();
+    for(const [k,v] of [['ppb',0.115],['ppm',21],['pct',250000],['none',0]]){
+      state.holdings = v ? [{id:'s',asset:'BTC',type:'manual',label:'S',amount:v}] : [];
+      render();
+      out[k] = document.querySelector('#supply').classList.contains('hidden')
+        ? '(hidden)' : document.querySelector('#supplyFig').textContent.trim();
     }
     return out;
   });
-  t('21 BTC is a part per million', /^1\.00 ppm/.test(sized.ppm), sized.ppm);
-  t('a big holder sees a percentage', /^1\.19%/.test(sized.pct), sized.pct);
-  t('and a percentage is written without a gap', !/ %/.test(sized.pct), sized.pct);
+  t('21 BTC is a part per million', /^1\.00 ppm$/.test(sized.ppm), sized.ppm);
+  t('a big holder sees a percentage', /^1\.19%$/.test(sized.pct), sized.pct);
+  t('a percentage is written without a gap', !/ %/.test(sized.pct), sized.pct);
+  t('and no bitcoin means no slice shown', sized.none==='(hidden)', sized.none);
   await page.reload({waitUntil:'networkidle'});
   await page.waitForTimeout(350);
 
@@ -316,12 +331,15 @@ console.log('\n[6] share of supply, and a unit you name');
   const {ctx,page,errs} = await fresh(browser, saved);
   await page.waitForTimeout(400);
   const opts = await page.$$eval('#cur option', o=>o.map(x=>x.value));
-  t('supply survives a cold boot with no network', opts.includes('share'), opts.join(','));
-  t('so does a unit you named', opts.includes('custom'), opts.join(','));
-  t('the saved unit is still the one shown',
-    (await page.inputValue('#cur'))==='share', await page.inputValue('#cur'));
+  t('a unit you named survives a cold boot with no network',
+    opts.includes('custom'), opts.join(','));
+  t('the supply slice needs no network either',
+    /^5\.48 ppb$/.test((await page.textContent('#supplyFig')).trim()),
+    await page.textContent('#supplyFig'));
+  t('a saved unit of supply falls back to the currency, not to nothing',
+    (await page.inputValue('#cur'))==='', await page.inputValue('#cur'));
   const fig = (await page.textContent('#fiat')).trim();
-  t('and the total is a slice of supply offline', /pp[bm]|%/.test(fig), fig);
+  t('and the total is money again', /\u00A3/.test(fig), fig);
   t('cold boot is clean', errs.length===0, errs.join(' | '));
   setFailNet(false);
   await ctx.close();
