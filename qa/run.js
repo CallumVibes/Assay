@@ -149,7 +149,7 @@ console.log('\n[3] privacy: every outbound request inspected');
 
   const ref = seen.filter(r => r.headers.referer);
   console.log('      referer sent to:', ref.length? [...new Set(ref.map(r=>new URL(r.url).host))].join(', ') : '(none)');
-  t('referrer carries no path', ref.every(r => !/Assay|hodld/i.test(r.headers.referer||'')),
+  t('referrer carries no path', ref.every(r => !/Assay|HODL-D|hodld/i.test(r.headers.referer||'')),
     ref.map(r=>r.headers.referer).join(','));
   await ctx.close();
 }
@@ -229,6 +229,66 @@ console.log('\n[5] gold and silver, by weight');
   const head = await page.textContent('#ledger .group-head h2');
   t('a metal-only group is called Metal', head==='Metal', head);
   t('metal run is clean', errs.length===0, errs.join(' | '));
+  await ctx.close();
+}
+
+
+// ───────────────────────────────── 6. units you don't have to fetch
+console.log('\n[6] share of supply, and a unit you name');
+{
+  const {ctx,page,errs} = await fresh(browser, {v:4,cur:'gbp',stack:{marks:[]},
+    holdings:[{id:'m1',asset:'BTC',type:'manual',label:'Cold',amount:0.115}]});
+  await page.waitForTimeout(300);
+
+  const opts = await page.$$eval('#cur option', o=>o.map(x=>x.value));
+  t('share needs no setup to appear', opts.includes('share'), opts.join(','));
+  t('a unit you name is offered too', opts.includes('custom'), opts.join(','));
+
+  await page.selectOption('#cur','share');
+  await page.waitForTimeout(250);
+  // 21,000,000 over 8.2bn people is 0.00256 BTC each, so 0.115 BTC is ~44.9 of them
+  const shares = (await page.textContent('#fiat')).trim();
+  t('the stack reads as whole shares', /^44\.9\d? shares/.test(shares), shares);
+  t('and the hint says what they are',
+    /shares of the supply/.test(await page.textContent('#unitHint')));
+
+  // the supply cannot move, so bitcoin cannot move against it
+  const chip = await page.textContent('#chip').catch(()=>'');
+  t('bitcoin is flat priced in shares', !/[0-9]\.[0-9]%/.test(chip) || /0\.0%/.test(chip), chip);
+
+  // name one
+  await page.click('#settingsBtn');
+  await page.click('[data-go="own"]');
+  await page.waitForTimeout(150);
+  await page.fill('#ownName','weekly shops');
+  await page.fill('#ownAmt','85');
+  await page.click('#ownSave');
+  await page.waitForTimeout(350);
+  t('it saves', /Saved/.test(await page.textContent('#ownMsg')));
+  await page.evaluate(()=>backToLedger());
+  await page.waitForTimeout(250);
+
+  const labels = await page.$$eval('#cur option', o=>o.map(x=>x.textContent));
+  t('the picker takes your word for it', labels.includes('WEEKLY SHOPS'), labels.join(','));
+  await page.selectOption('#cur','custom');
+  await page.waitForTimeout(250);
+  // 0.115 BTC at £56,535 is £6,501, which is 76.5 shops at £85
+  const shops = (await page.textContent('#fiat')).trim();
+  t('the total is counted in them', /^76\.5 weekly shops/.test(shops), shops);
+  t('the hint uses your word', /weekly shops/.test(await page.textContent('#unitHint')));
+
+  // clearing it must not strand the app on a unit that no longer exists
+  await page.click('#settingsBtn');
+  await page.click('[data-go="own"]');
+  await page.waitForTimeout(150);
+  await page.click('#ownClear');
+  await page.waitForTimeout(300);
+  await page.evaluate(()=>backToLedger());
+  await page.waitForTimeout(250);
+  const after = await page.evaluate(()=>JSON.parse(localStorage.getItem('assay:v1')).unit);
+  t('clearing it falls back to your currency', !after, String(after));
+  t('the figure is money again', /£/.test(await page.textContent('#fiat')));
+  t('units run is clean', errs.length===0, errs.join(' | '));
   await ctx.close();
 }
 

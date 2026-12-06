@@ -80,6 +80,14 @@ const STATES = {
   'future mark': {v:4,stack:{marks:[{due:'2099-01-21',at:'2099-01-21',sats:1,est:0}]},
     holdings:[{id:'f',asset:'BTC',type:'manual',label:'F',amount:1}]},
   'spend of zero': {v:4,spend:{amount:0,cur:'gbp'},holdings:[]},
+  'named unit with no name': {v:4,custom:{name:'',amount:85,cur:'gbp'},unit:'custom',holdings:[]},
+  'named unit priced at zero': {v:4,custom:{name:'shops',amount:0,cur:'gbp'},unit:'custom',holdings:[]},
+  'named unit in no currency': {v:4,custom:{name:'shops',amount:85,cur:'xyz'},unit:'custom',holdings:[]},
+  'named unit is not an object': {v:4,custom:'shops',unit:'custom',holdings:[]},
+  'metal with a junk weight': {v:4,holdings:[{id:'g',asset:'METAL',type:'metal',
+    label:'Bars',cur:'xau',amount:null,unit:'furlongs'}]},
+  'metal of an unknown kind': {v:4,holdings:[{id:'g2',asset:'METAL',type:'metal',
+    label:'Odd',cur:'xcu',amount:2,unit:'ozt'}]},
   'garbage json': '{not json at all'
 };
 for(const [name, seed] of Object.entries(STATES)){

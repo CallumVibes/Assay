@@ -45,7 +45,7 @@ account would share one id and collide.
 ## Deploy
 
 The files are already relative-pathed, so they work from a repo subpath
-(`username.github.io/assay/`) as well as a root domain.
+(`username.github.io/HODL-D/`) as well as a root domain.
 
 1. Push these files to a repo.
 2. Settings → Pages → Deploy from branch → `main` / `root`.
@@ -480,6 +480,24 @@ currency control — the settings list and the five dropdowns on the repeat-buy,
 cash and living-costs forms — is generated from those at boot, and the price
 request builds its `vs_currencies` from the same list. They were hardcoded in
 six places once; that is how a list drifts out of step with itself.
+
+### Units that need no price
+
+Two of the units are derived rather than fetched.
+
+**Shares of the supply** divides 21,000,000 BTC by a round count of people
+alive, giving about 0.00256 BTC each, and reads your stack as a count of those
+even shares. It needs no rate and works offline; priced in shares, bitcoin is
+flat by definition, exactly as it is in sats, and Monero's move is its move
+against bitcoin. The population figure is not a measurement and does not need
+to be — it exists to turn a number nobody can feel into one anybody can.
+
+**A unit you name** is the `months` mechanic generalised: a word and a price,
+stored on device, dividing the total. "Weekly shops" at £85 turns a stack into
+418 of them. The price is yours and holds still deliberately — a count that
+climbs is the stack doing the work, not the thing getting cheaper. A blank
+name, a zero price or an unknown currency drops the unit on load rather than
+putting an unusable option in the picker.
 
 ### Schema
 

@@ -498,6 +498,12 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
           <div class="row-sub" id="spendSummary">Set this to price your stack in months</div>
         </div><span class="chev" aria-hidden="true">›</span>
       </button>
+      <button class="row nav" type="button" data-go="own">
+        <div class="row-main">
+          <div class="row-label">Your own unit</div>
+          <div class="row-sub" id="ownSummary">Price your stack in anything you can put a price on</div>
+        </div>
+      </button>
       <button class="row nav" type="button" data-go="data">
         <div class="row-main">
           <div class="row-label">Your data</div>
@@ -742,6 +748,32 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <button class="ghost" id="spendClear">Clear</button>
       </div>
       <p class="msg" id="spendMsg"></p>
+    </div>
+
+    <div id="panelOwn" class="hidden">
+      <p class="notes" style="margin-bottom:16px">Name a thing you buy and say what one
+        costs. HODL’D divides what you hold by it, so the total can read
+        <b>418 weekly shops</b> instead of a figure that means nothing to anyone.
+        Living costs do this for a month; this does it for whatever you like.</p>
+      <label class="fld"><span>Call them <em>— plural, as you’d say it</em></span>
+        <input type="text" id="ownName" placeholder="weekly shops" autocomplete="off" maxlength="24">
+      </label>
+      <label class="fld"><span>One of them costs</span>
+        <div class="inline">
+          <select class="picker" id="ownCur" aria-label="Currency">
+          </select>
+          <input type="text" id="ownAmt" inputmode="decimal" placeholder="85" autocomplete="off">
+        </div>
+      </label>
+      <div class="ghosts">
+        <button class="ghost brass" id="ownSave" style="flex:2">Save</button>
+        <button class="ghost" id="ownClear">Clear</button>
+      </div>
+      <p class="msg" id="ownMsg"></p>
+      <p class="notes" style="margin-top:16px">The price is fixed at what you typed — it is
+        your figure, not a looked-up one, so it does not move until you change it. A stack
+        that buys more of them over time is the stack doing the work, not the thing getting
+        cheaper.</p>
     </div>
 
     <div id="panelData" class="keep hidden">
@@ -1002,7 +1034,7 @@ async function askPersist(){
 /* =====================================================================
    STATE
    ===================================================================== */
-let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null,
+let state = { v:4, cur:'gbp', unit:'', spend:null, custom:null, period:'24h', stack:null,
   satsLead:false, target:null, theme:'light', notes:false,
   backup:null, backupSnooze:0, noteAt:0,
   holdings:[], masked:false,
@@ -1010,9 +1042,22 @@ let state = { v:4, cur:'gbp', unit:'', spend:null, period:'24h', stack:null,
 const SYM = { gbp:'\u00A3', usd:'$', eur:'\u20AC', aud:'A$', xau:'', xag:'', months:'' };
 const CUR_NAME = { gbp:'Pound sterling', usd:'US dollar', eur:'Euro', aud:'Australian dollar' };
 const METALS = { xau:'gold', xag:'silver' };
-const UNIT_NAME = { xau:'gold', xag:'silver', months:'months of costs', sats:'sats' };
+const UNIT_NAME = { xau:'gold', xag:'silver', months:'months of costs', sats:'sats',
+  share:'shares of the supply' };
+/* A unit you name yourself resolves at read time, so renaming it renames it
+   everywhere at once. */
+function unitName(u){
+  if(u === 'custom') return state.custom ? state.custom.name : 'your own unit';
+  return UNIT_NAME[u];
+}
 const FIATS = ['gbp','usd','eur','aud'];
-const UNITS = ['xau','xag','sats','months'];   /* everything that is not a currency */
+const UNITS = ['xau','xag','sats','months','share','custom'];   /* not currencies */
+
+/* 21 million bitcoin over a round count of people alive. The figure is not a
+   measurement and does not need to be: it is there to turn a number nobody
+   can feel into one everybody can. */
+const WORLD_POP = 8.2e9;
+const SHARE_SATS = 21e6 * 1e8 / WORLD_POP;   /* one person's even share, in sats */
 const isUnit = v => UNITS.indexOf(v) > -1;
 const isFiat = v => FIATS.indexOf(v) > -1;
 const PERIODS = ['24h','7d','30d','1y'];
@@ -1102,6 +1147,11 @@ function migrate(s){
   if(typeof s.backupSnooze !== 'number') s.backupSnooze = 0;
   if(s.restored && !s.restored.from) s.restored = null;
   if(!s.period) s.period = '24h';
+  /* A unit you named must still make sense: a blank name or a zero price
+     would put an unusable option in the picker. */
+  if(s.custom && !(s.custom.name && String(s.custom.name).trim() && s.custom.amount > 0
+     && FIATS.indexOf(s.custom.cur) > -1)) s.custom = null;
+  if(s.custom) s.custom.name = String(s.custom.name).trim().slice(0,24);
   if(s.gold && !s.unit) s.unit = 'xau';   /* v4 had a gold on/off flag */
   /* A unit could once leak into the currency slot; put it back where it goes. */
   if(s.cur && FIATS.indexOf(s.cur) < 0){
@@ -1226,6 +1276,10 @@ function unitParts(n, cur){
   if(METALS[cur]) return goldParts(n);
   if(cur === 'months') return monthsParts(n);
   if(cur === 'sats') return { v:Math.round(n), dp:0, unit:'sats' };
+  if(cur === 'share') return { v:n, dp:(Math.abs(n) < 10 ? 2 : 1),
+    unit:(Math.abs(n) >= 0.995 && Math.abs(n) < 1.005) ? 'share' : 'shares' };
+  if(cur === 'custom' && state.custom) return { v:n, dp:(Math.abs(n) < 10 ? 2 : 1),
+    unit:state.custom.name };
   return null;
 }
 function fiatFmt(n, cur){
@@ -1257,6 +1311,27 @@ function deriveSats(){
 
 /* Months is not a market price — it is your own number, folded into the
    price table so every calculation downstream works unchanged. */
+/* Priced in shares, a bitcoin is a fixed number of them \u2014 the supply does
+   not move, so this needs no rate and works offline. */
+function deriveShare(){
+  const p = state.prices;
+  if(!p || !p.btc) return;
+  p.btc.share = SATS/SHARE_SATS;
+  delete p.btc.share_24h_change;        /* nothing can move against itself */
+  const base = FIATS.find(c => p.btc[c] != null && p.xmr && p.xmr[c] != null);
+  if(base && p.btc[base]) p.xmr.share = p.xmr[base]/p.btc[base]*(SATS/SHARE_SATS);
+}
+/* The same divide-by-a-figure as months, with a figure and a word you chose. */
+function deriveCustom(){
+  const c = state.custom;
+  if(!state.prices || !c || !(c.amount > 0)) return;
+  ['btc','xmr'].forEach(k => {
+    const src = state.prices[k];
+    if(!src || src[c.cur] == null) return;
+    src.custom = src[c.cur]/c.amount;
+    if(src[c.cur+'_24h_change'] != null) src.custom_24h_change = src[c.cur+'_24h_change'];
+  });
+}
 function deriveMonths(){
   const sp = state.spend;
   if(!state.prices || !sp || !(sp.amount > 0)) return;
@@ -1488,7 +1563,9 @@ function mergePrices(next, partial){
     partial: !!partial
   };
   deriveSats();
+  deriveShare();
   deriveMonths();
+  deriveCustom();
 }
 
 let lastPriceFetch = 0;
@@ -1557,7 +1634,8 @@ function changeCur(){
   const c = displayCur();
   /* months and sats are both derived from the base currency's figures */
   if(c === 'months') return state.spend ? state.spend.cur : state.cur;
-  if(c === 'sats') return state.cur;
+  if(c === 'custom') return state.custom ? state.custom.cur : state.cur;
+  if(c === 'sats' || c === 'share') return state.cur;
   return c;
 }
 
@@ -1809,7 +1887,9 @@ function assetChange(asset, cur, period){
   /* Priced in sats, Bitcoin is flat by definition and Monero's move is its
      move against Bitcoin. Derived, never fetched: CoinGecko's sats series
      carries the same 1% drift as its sats rate. */
-  if(cur === 'sats'){
+  /* Shares are sats by another name: the supply is fixed, so bitcoin cannot
+     move against them and Monero's move is its move against bitcoin. */
+  if(cur === 'sats' || cur === 'share'){
     if(asset === 'BTC') return 0;
     const base = state.cur;
     const x = assetChange('XMR', base, period), b = assetChange('BTC', base, period);
@@ -1832,7 +1912,8 @@ function assetChange(asset, cur, period){
     return then > 0 ? (now - then)/then*100 : null;
   }
   /* months is a constant divisor, so its move is the underlying cash move */
-  const cc = cur === 'months' ? (state.spend ? state.spend.cur : state.cur) : cur;
+  const cc = cur === 'months' ? (state.spend ? state.spend.cur : state.cur)
+           : cur === 'custom' ? (state.custom ? state.custom.cur : state.cur) : cur;
   const k = asset === 'BTC' ? 'btc' : 'xmr';
   const box = state.changes && state.changes[cc];
   let v = (box && box[k]) ? box[k][period] : null;
@@ -1912,7 +1993,7 @@ function render(){
   }else{
     $('#totalLabel').textContent = 'Total held';
     $('#fiat').innerHTML = bigValue(btcVal+xmrVal+cashVal, cur);
-    $('#unitHint').textContent = UNIT_NAME[cur] ? 'in '+UNIT_NAME[cur] : 'in '+cur.toUpperCase();
+    $('#unitHint').textContent = unitName(cur) ? 'in '+unitName(cur) : 'in '+cur.toUpperCase();
   }
   renderStackLine(lead, fiatText, unitText);
   renderUnits(cur);
@@ -1933,6 +2014,9 @@ function render(){
   $('#spendSummary').textContent = state.spend
     ? money(state.spend.amount, state.spend.cur)+' a month'
     : 'Set this to price your stack in months';
+  $('#ownSummary').textContent = state.custom
+    ? money(state.custom.amount, state.custom.cur)+' a '+state.custom.name.replace(/s$/,'')
+    : 'Price your stack in anything you can put a price on';
   $('#btcTot').textContent = coinFmt(btcAmt,8);
   $('#xmrTot').textContent = coinFmt(xmrAmt,6);
 
@@ -1947,7 +2031,7 @@ function render(){
   if(state.unit === 'months' && !state.spend)
     $('#prices').innerHTML = '<span class="warn">Set your living costs in Settings to price in months</span>';
   else if(state.unit && !unitReady(state.unit))
-    $('#prices').innerHTML = '<span class="warn">No '+(UNIT_NAME[state.unit]||state.unit)+
+    $('#prices').innerHTML = '<span class="warn">No '+(unitName(state.unit)||state.unit)+
       ' price \u2014 showing '+state.cur.toUpperCase()+'</span>';
   else if(!p) $('#prices').innerHTML = '<span class="warn">No prices yet \u2014 coin amounts still add up</span>';
   else if(p.partial && !xmrPx) $('#prices').innerHTML = bits.join('   \u00B7   ')+'   \u00B7   <span class="warn">no Monero price</span>';
@@ -1959,7 +2043,7 @@ function render(){
     const up = unitPrice(cur);
     if(own != null && cur !== 'months'){
       /* a sat is worth a small fraction of a penny; "£0.00" says nothing */
-      const bit = (UNIT_NAME[cur] || cur)+' '+
+      const bit = (unitName(cur) || cur)+' '+
         (up && up >= 0.005 ? money(up, state.cur)+' ' : '')+
         (own >= 0 ? '\u2191' : '\u2193')+Math.abs(own).toFixed(1)+'% '+state.period;
       line += '   \u00B7   '+bit;
@@ -2126,13 +2210,18 @@ function render(){
 }
 
 /* Currency lives in Settings; this only lists what to price against. */
-const UNIT_LABEL = { xau:'GOLD', xag:'SILVER', sats:'SATS', months:'MONTHS' };
-const UNIT_LIST = UNITS.map(u => ({ u:u, label:UNIT_LABEL[u] }));
+const UNIT_LABEL = { xau:'GOLD', xag:'SILVER', sats:'SATS', months:'MONTHS', share:'SHARE' };
+/* Built on each render, because one of the labels is a word you chose. */
+function unitList(){
+  return UNITS.map(u => ({ u:u, label: u === 'custom'
+    ? (state.custom ? state.custom.name.toUpperCase().slice(0,14) : 'YOUR UNIT')
+    : UNIT_LABEL[u] }));
+}
 
 function renderUnits(cur){
   const sel = $('#cur');
   const opts = ['<option value="">'+state.cur.toUpperCase()+'</option>'].concat(
-    UNIT_LIST.filter(d => d.u === 'months' || unitReady(d.u))
+    unitList().filter(d => d.u === 'months' || (d.u === 'custom' && !state.custom) || unitReady(d.u))
       .map(d => '<option value="'+d.u+'">'+d.label+'</option>'));
   if(opts.length === 1) opts.push('<option value="" disabled>no other prices yet</option>');
   sel.innerHTML = opts.join('');
@@ -3316,7 +3405,7 @@ try{
    ===================================================================== */
 const TITLES = { settings:'Settings', add:'Add a holding', priv:'Privacy',
   look:'Appearance', cur:'Currency',
-  stack:'Your stack', spend:'Living costs',
+  stack:'Your stack', spend:'Living costs', own:'Your own unit',
   data:'Your data', diag:'Diagnostics', about:'How this works' };
 const stack = [];
 
@@ -3330,7 +3419,7 @@ function paintScreen(){
   document.body.classList.toggle('locked', !!top);
 
   if(onScreen){
-    ['settings','add','priv','look','cur','stack','spend','data','diag','about'].forEach(name =>
+    ['settings','add','priv','look','cur','stack','spend','own','data','diag','about'].forEach(name =>
       $('#panel'+name.charAt(0).toUpperCase()+name.slice(1)).classList.toggle('hidden', name !== top));
     $('#screenTitle').textContent = TITLES[top] || '';
     $('#screen').scrollTop = 0;
@@ -3340,6 +3429,12 @@ function paintScreen(){
       $('#spendCur').value = state.spend ? state.spend.cur : state.cur;
       $('#spendAmt').value = state.spend ? state.spend.amount : '';
       $('#spendMsg').textContent = '';
+    }
+    if(top === 'own'){
+      $('#ownCur').value = state.custom ? state.custom.cur : state.cur;
+      $('#ownName').value = state.custom ? state.custom.name : '';
+      $('#ownAmt').value = state.custom ? state.custom.amount : '';
+      $('#ownMsg').textContent = '';
     }
   }
   if(!onSheet && editId){ editId = null; draft = null; }
@@ -3522,12 +3617,13 @@ $('#cur').onchange = async e => {
   const v = e.target.value;
   /* months needs a figure from you before it can mean anything */
   if(v === 'months' && !state.spend){ e.target.value = state.unit || ''; return goto('spend'); }
+  if(v === 'custom' && !state.custom){ e.target.value = state.unit || ''; return goto('own'); }
   await setUnit(v || state.cur);
 };
 
 /* Every currency control is generated from FIATS, so adding one is a
    single-line change and none of them can drift apart. */
-const CUR_SELECTS = ['#fDcaCur','#eDcaCur','#fCashCur','#eCashCur','#spendCur'];
+const CUR_SELECTS = ['#fDcaCur','#eDcaCur','#fCashCur','#eCashCur','#spendCur','#ownCur'];
 
 function buildCurrencyControls(){
   /* Codes, not symbols: A$ beside \u00A3 $ \u20AC reads as the odd one out, and
@@ -3664,6 +3760,30 @@ $('#spendClear').onclick = async () => {
   render();
   $('#spendMsg').className = 'msg ok';
   $('#spendMsg').textContent = 'Cleared.';
+};
+$('#ownSave').onclick = async () => {
+  const el = $('#ownMsg');
+  const name = ($('#ownName').value || '').trim().slice(0,24);
+  const v = parseFloat(($('#ownAmt').value || '').replace(/[,\s\u00A3$\u20AC]/g,''));
+  if(!name){ el.className = 'msg'; el.textContent = 'Give them a name, like weekly shops.'; return; }
+  if(!isFinite(v) || v <= 0){ el.className = 'msg'; el.textContent = 'Enter what one costs, like 85.'; return; }
+  state.custom = { name:name, amount:v, cur:$('#ownCur').value };
+  deriveCustom();
+  await save();
+  render();
+  el.className = 'msg ok';
+  el.textContent = 'Saved. '+name.toUpperCase().slice(0,14)+' is now in the unit list, or tap the total to cycle to it.';
+};
+$('#ownClear').onclick = async () => {
+  state.custom = null;
+  if(state.prices){ ['btc','xmr'].forEach(k => { if(state.prices[k]){
+    delete state.prices[k].custom; delete state.prices[k].custom_24h_change; } }); }
+  if(state.unit === 'custom') state.unit = '';
+  $('#ownName').value = ''; $('#ownAmt').value = '';
+  await save();
+  render();
+  $('#ownMsg').className = 'msg ok';
+  $('#ownMsg').textContent = 'Cleared.';
 };
 $('#maskBtn').onclick = async () => { state.masked = !state.masked; await save(); render(); };
 $('#refreshBtn').onclick = () => refresh(true);
