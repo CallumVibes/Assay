@@ -1300,6 +1300,15 @@ function bigValue(n, cur){
    reported 100,997,120 sats to the bitcoin, 1% out — which made Bitcoin
    appear to move against itself. Derive it here and ignore theirs. */
 const SATS = 1e8;
+/* Every derived unit, together. Four call sites once forgot two of them,
+   which left SHARE out of the picker until a price fetch landed \u2014 so there
+   is now one function and no way to call half of it. */
+function deriveUnits(){
+  deriveSats();
+  deriveShare();
+  deriveMonths();
+  deriveCustom();
+}
 function deriveSats(){
   const p = state.prices;
   if(!p || !p.btc) return;
@@ -1562,10 +1571,7 @@ function mergePrices(next, partial){
     at: Date.now(),
     partial: !!partial
   };
-  deriveSats();
-  deriveShare();
-  deriveMonths();
-  deriveCustom();
+  deriveUnits();
 }
 
 let lastPriceFetch = 0;
@@ -3155,7 +3161,7 @@ async function applyBackup(d, envDate){
   }
   state.restored = (days != null && days > 45)
     ? { at:Date.now(), from:(d.savedAt||envDate||'').slice(0,10), days:days } : null;
-  deriveMonths();
+  deriveUnits();
   await markBackedUp();
   keepMsg('Restored '+d.holdings.length+' holding(s)'+
     (d.stack && d.stack.marks ? ' and '+d.stack.marks.length+' mark(s)' : '')+'.', true);
@@ -3744,7 +3750,7 @@ $('#spendSave').onclick = async () => {
   const el = $('#spendMsg');
   if(!isFinite(v) || v <= 0){ el.className = 'msg'; el.textContent = 'Enter what a month costs, like 1800.'; return; }
   state.spend = { amount:v, cur:$('#spendCur').value };
-  deriveMonths();
+  deriveUnits();
   await save();
   render();
   el.className = 'msg ok';
@@ -3768,7 +3774,7 @@ $('#ownSave').onclick = async () => {
   if(!name){ el.className = 'msg'; el.textContent = 'Give them a name, like weekly shops.'; return; }
   if(!isFinite(v) || v <= 0){ el.className = 'msg'; el.textContent = 'Enter what one costs, like 85.'; return; }
   state.custom = { name:name, amount:v, cur:$('#ownCur').value };
-  deriveCustom();
+  deriveUnits();
   await save();
   render();
   el.className = 'msg ok';
@@ -3829,8 +3835,7 @@ if('serviceWorker' in navigator && location.protocol === 'https:'){
 (async function init(){
   const saved = migrate(await store.get());
   if(saved && Array.isArray(saved.holdings)) state = Object.assign(state, saved);
-  deriveSats();     /* prices are restored from disk before any fetch */
-  deriveMonths();
+  deriveUnits();    /* prices are restored from disk before any fetch */
   /* Saved straight away: a glance at the balance may be over before the
      network settles, and the next open should still move on a note. */
   state.noteAt = ((state.noteAt || 0) + 1) % NOTES.length;

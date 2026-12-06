@@ -291,6 +291,30 @@ console.log('\n[6] share of supply, and a unit you name');
   t('units run is clean', errs.length===0, errs.join(' | '));
   await ctx.close();
 }
+{
+  /* The bug this guards: derived units were rebuilt when a price fetch
+     landed, but only sats and months were rebuilt from prices restored off
+     disk \u2014 so on every cold open SHARE was missing from the picker, and a
+     saved setting of it fell back to the currency without saying so. */
+  const { setFailNet } = require('./harness');
+  setFailNet(true);
+  const saved = {v:4, cur:'gbp', unit:'share', stack:{marks:[]},
+    holdings:[{id:'m1',asset:'BTC',type:'manual',label:'Cold',amount:0.115}],
+    custom:{name:'weekly shops', amount:85, cur:'gbp'},
+    prices:{ btc:{gbp:56535, xau:19.389, xag:1552.6}, xmr:{gbp:307}, at:Date.now() }};
+  const {ctx,page,errs} = await fresh(browser, saved);
+  await page.waitForTimeout(400);
+  const opts = await page.$$eval('#cur option', o=>o.map(x=>x.value));
+  t('share survives a cold boot with no network', opts.includes('share'), opts.join(','));
+  t('so does a unit you named', opts.includes('custom'), opts.join(','));
+  t('the saved unit is still the one shown',
+    (await page.inputValue('#cur'))==='share', await page.inputValue('#cur'));
+  const fig = (await page.textContent('#fiat')).trim();
+  t('and the total is in shares offline', /shares/.test(fig), fig);
+  t('cold boot is clean', errs.length===0, errs.join(' | '));
+  setFailNet(false);
+  await ctx.close();
+}
 
 module.exports = {browser, SECRETS, JOURNEY};
 await browser.close();
