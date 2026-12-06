@@ -387,6 +387,19 @@ keeps running the HTML it loaded with. The app now watches for that and shows
 back to the foreground. Force update in Diagnostics is still there for a shell
 that has genuinely stuck.
 
+## One place, and a way to erase it
+
+Everything you enter sits in a single key — `assay:v1` — in this browser's
+storage on this device. A test searches sessionStorage, IndexedDB, cookies,
+the offline cache, the URL and the document title for a known label and fails
+if it turns up anywhere but that key.
+
+Settings → Your data has **Erase everything**: two taps, a confirmation, and a
+warning first if the ledger has changed since your last backup. It clears the
+key, any `:broken:` copies, the offline caches and the worker, then reloads.
+Clearing site data in browser settings works too, but that also removes the
+install.
+
 ## Where the data lives
 
 `localStorage`, under the key `assay:v1`, on the device only. It survives

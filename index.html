@@ -657,6 +657,11 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
         <p class="msg" id="nodeMsg"></p>
       </div>
 
+      <p class="notes" style="margin-bottom:12px"><b>It is in one place.</b> Everything you
+        enter sits in a single key in this browser’s storage on this device. Not in
+        cookies, not in a database, not in the offline cache, not in the address bar. That
+        is checked by a test that searches every one of those for a known label and fails if
+        it turns up anywhere but the one key. Settings → Your data erases it.</p>
       <p class="notes"><b>Prices</b> come from CoinGecko. That request is the same for every
         user of this app and carries nothing of yours — no amounts, no addresses. The one
         thing it used to give away was how far back to fetch price history, which pinpointed
@@ -796,6 +801,16 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
       <div class="ghosts" style="margin-top:12px">
         <button class="ghost oxide" id="plainGo">Save without a passphrase</button>
       </div>
+    </div>
+
+    <div class="settle" style="margin-bottom:16px">
+      <p><b>Erase everything on this device.</b> Every holding, every monthly mark,
+        every setting. It cannot be undone and there is nothing anywhere else to
+        recover it from — only a backup file, if you made one.</p>
+      <div class="ghosts">
+        <button class="ghost oxide" id="eraseBtn">Erase everything</button>
+      </div>
+      <p class="msg" id="eraseMsg"></p>
     </div>
 
     <div class="settle hidden" id="decBox">
@@ -939,7 +954,7 @@ input[type=text]:focus,textarea:focus{outline:2px solid var(--brass);outline-off
 /* =====================================================================
    STORAGE — device-local, survives refresh, close and reboot.
    ===================================================================== */
-const SHELL_TAG = 'v44';
+const SHELL_TAG = 'v45';
 const KEY = 'assay:v1';
 let brokenStore = false;
 const store = (() => {
@@ -975,7 +990,11 @@ const store = (() => {
   let mem = null;
   return { kind:'memory', async get(){ return mem; }, async set(v){ mem = v; } };
 })();
-async function save(){ await store.set(state); }
+/* Once an erase starts, nothing may write again. location.replace does
+   not stop the page, so a refresh already in flight would otherwise put
+   the whole ledger back from memory a moment after it was wiped. */
+let erasing = false;
+async function save(){ if(erasing) return; await store.set(state); }
 
 /* Persistent storage. Without it a browser may evict localStorage to
    reclaim space, and iOS clears it after ~7 days of not opening a site
@@ -3007,6 +3026,52 @@ $('#plainGo').onclick = async () => {
   $('#encBox').classList.add('hidden');
   await markBackedUp();
   keepMsg('Saved in the clear. Move it somewhere private and delete it from Downloads.', true);
+};
+
+/* Clearing site data in browser settings works too, but it also removes
+   the install. This wipes what the app holds and leaves it installed. */
+let eraseArmed = 0;
+$('#eraseBtn').onclick = async () => {
+  const el = $('#eraseMsg');
+  if(Date.now() < eraseArmed){
+    const stale = backupStale();
+    if(!confirm('Erase every holding, mark and setting on this device?'+
+      (stale ? '\n\nThe ledger has changed since your last backup, so this cannot be '+
+               'recovered.' : '')+'\n\nThis cannot be undone.')) {
+      eraseArmed = 0; el.textContent = ''; $('#eraseBtn').textContent = 'Erase everything';
+      return;
+    }
+    erasing = true;
+    state.holdings = [];
+    state.stack = { marks:[] };
+    state.spend = null;
+    state.backup = null;
+    try{
+      for(let i = localStorage.length - 1; i >= 0; i--){
+        const k = localStorage.key(i);
+        if(k === KEY || k.indexOf(KEY+':') === 0) localStorage.removeItem(k);
+      }
+      if(window.caches) for(const c of await caches.keys()) await caches.delete(c);
+      if('serviceWorker' in navigator){
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+      }
+    }catch(e){}
+    location.replace(location.pathname);
+    return;
+  }
+  eraseArmed = Date.now() + 8000;
+  $('#eraseBtn').textContent = 'Tap again to erase';
+  el.className = 'msg';
+  el.textContent = backupStale()
+    ? 'No current backup. Tap again within eight seconds and it is gone for good.'
+    : 'Tap again within eight seconds to confirm.';
+  setTimeout(() => {
+    if(Date.now() >= eraseArmed){
+      $('#eraseBtn').textContent = 'Erase everything';
+      if(el.textContent.indexOf('eight seconds') > -1) el.textContent = '';
+    }
+  }, 8200);
 };
 
 $('#importBtn').onclick = () => $('#importFile').click();
